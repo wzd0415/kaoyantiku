@@ -613,7 +613,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v58 · 2026-11-28</span>
+      <span id="verText">v59 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2025,7 +2025,12 @@ async function forceUpdate(){
     if (re.test(t)) parts = t.split(re);
     else if (t.indexOf('\n') > -1) parts = t.split(/\n+/);
     else if (/[；;]/.test(t)) parts = t.split(/[；;]/);
-    else parts = [t];
+    else {
+      /* 一点结构都没有时，退一步按句号猜分点：3 句以上才切，避免把一句话切成碎片 */
+      var sents = t.split(/[。！？!?]+/).map(function (s) { return s.trim(); })
+        .filter(function (s) { return s.replace(/\s/g, '').length >= 8; });
+      parts = sents.length >= 3 ? sents : [t];
+    }
     parts = parts.map(function (s) { return s.trim(); })
       .filter(function (s) { return s.replace(/\s/g, '').length >= 4; });
     return parts.length ? parts : [t];
