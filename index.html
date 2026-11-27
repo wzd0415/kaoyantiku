@@ -1454,6 +1454,17 @@ function renderBank(){
     list.push(q);
   }
   sortQuestionsByOutline(list);
+  // 搜索时：题干命中关键词的排前面，只有标答/题型命中的排后面（同组内仍按大纲顺序）
+  if(kw){
+    const hitQ=new Set();
+    for(const q of list){
+      if((q.question||'').toLowerCase().includes(kw)) hitQ.add(q);
+    }
+    list.sort((a,b)=>{
+      const ha=hitQ.has(a)?0:1, hb=hitQ.has(b)?0:1;
+      return ha-hb;
+    });
+  }
   const bc=$('bankCount'); if(bc) bc.textContent=list.length;
   const c=$('qlist');
   if(list.length===0){c.innerHTML='<div class="empty">没有符合条件的题目，点击「新增题目」或修改搜索词</div>';return;}
@@ -2020,23 +2031,91 @@ async function forceUpdate(){
     return parts.length ? parts : [t];
   }
 
+  /* 字面覆盖率：要点被用户答案覆盖的比例（用于「语义或字面」的命中判定） */
+  function literalRecall(user, point) {
+    var ub = bigrams(user), sb = bigrams(point), inter = 0;
+    ub.forEach(function (b) { if (sb.has(b)) inter++; });
+    return sb.size ? inter / sb.size : 0;
+  }
+  function plain(s) { return String(s || '').replace(/[\s\u3000，。、；：？！,.;:?!"'“”‘’（）()《》【】\-]/g, ''); }
+
+  /* 数字、单位、否定词：语义模型对这两类最不敏感，单独硬校验 */
+  function normNum(s) { return String(s).replace(/℃|°c/gi, '度').replace(/\s/g, '').toLowerCase(); }
+
+  function hardSignals(std, user) {
+    /* 只把「带单位的量」当作必答数值；公式里的裸数字（ΔG>0）不算 */
+    var numRe = /\d+(?:\.\d+)?\s*(?:℃|°c|度|%|倍|分钟|小时|天|周|个月|年)|ph\s*[=＝]?\s*\d+(?:\.\d+)?/gi;
+    var nums = (String(std).match(numRe) || []).map(function (s) { return s.replace(/\s/g, '').toLowerCase(); });
+    var uniq = [];
+    nums.forEach(function (n) { if (uniq.indexOf(n) === -1) uniq.push(n); });
+    var u = normNum(user);
+    var missing = uniq.filter(function (n) { return u.indexOf(normNum(n)) === -1; });
+
+    /* 只在学校答到了那个词、却把否定说反时才扣分；完全没提算漏点，由命中率处理 */
+    var negConflict = false;
+    var uh = normNum(user);
+    String(std).replace(/(?:不能|不会|不易|不宜|不可|避免|禁止)([^，。；;]{2,10})/g, function (m, term) {
+      var tm = normNum(term);
+      var at = uh.indexOf(tm);
+      if (at > -1) {
+        var before = uh.slice(Math.max(0, at - 6), at);
+        if (!/不|没|无|避免|禁止/.test(before)) negConflict = true;
+      }
+      return m;
+    });
+    return { nums: uniq, missing: missing, negConflict: negConflict };
+  }
+
+  /* 标答里用 **加粗** 标出的词，视为"必答术语"，缺一个扣 8 分 */
+  function requiredTerms(std, user) {
+    var list = [];
+    String(std).replace(/\*\*([^*\n]{2,20})\*\*/g, function (m, t) { list.push(t.trim()); return m; });
+    var u = plain(user);
+    var missing = list.filter(function (t) { return u.indexOf(plain(t)) === -1; });
+    return { all: list, missing: missing };
+  }
+
   async function gradeSemantic(user, std) {
     var pts = splitPoints(std);
     var uv = await embed(user);
-    var hits = 0, sum = 0;
+    var hits = 0, sum = 0, litSum = 0, hitIdx = [];
+    var nu = plain(user);
+
     for (var i = 0; i < pts.length; i++) {
       var c = cos(uv, await embed(pts[i]));
-      sum += c;
-      if (c >= 0.62) hits++;
+      var lr = literalRecall(user, pts[i]);
+      sum += c; litSum += lr;
+      var np = plain(pts[i]);
+      var contains = np.length >= 6 && nu.indexOf(np) !== -1;
+      /* 命中判定用「或」：语义命中、字面覆盖过半、或原文照搬 */
+      if (c >= 0.62 || lr >= 0.7 || contains) { hits++; hitIdx.push(i + 1); }
     }
-    var hitRate = hits / pts.length;
-    var avg = sum / pts.length;
+
+    var n = pts.length;
+    var avg = sum / n, litAvg = litSum / n;
     /* 中文句向量无关文本的基线约 0.35，映射到 0~1 再计分 */
-    var norm = Math.max(0, Math.min(1, (avg - 0.35) / 0.4));
-    var score = Math.round(100 * (0.65 * hitRate + 0.35 * norm));
+    var semNorm = Math.max(0, Math.min(1, (avg - 0.35) / 0.4));
+    var hitRate = hits / n;
+
+    /* 语义权重下调：命中率 40% / 语义 30% / 字面覆盖 30%
+       单要点题没有"命中率"可言（命中即 1），改用语义+字面各半，避免"沾边就 65 分" */
+    var base = n > 1
+      ? 100 * (0.40 * hitRate + 0.30 * semNorm + 0.30 * litAvg)
+      : 100 * (0.50 * semNorm + 0.50 * litAvg);
+
+    var hard = hardSignals(std, user);
+    var terms = requiredTerms(std, user);
+    var penalty = Math.min(24, hard.missing.length * 8)
+                + (hard.negConflict ? 10 : 0)
+                + Math.min(24, terms.missing.length * 8);
+    var score = Math.max(0, Math.min(100, Math.round(base) - penalty));
+
     return {
-      rate: Math.max(0, Math.min(100, score)), semantic: true,
-      hits: hits, parts: pts.length, avg: Math.round(avg * 100) / 100
+      rate: score, semantic: true,
+      hits: hits, parts: n, avg: Math.round(avg * 100) / 100,
+      litAvg: Math.round(litAvg * 100) / 100,
+      penalty: penalty, missingNums: hard.missing, negConflict: hard.negConflict,
+      missingTerms: terms.missing
     };
   }
 
@@ -2059,7 +2138,10 @@ async function forceUpdate(){
     try {
       var r = await gradeSemantic(u, stripBold(q.answer));
       finish(u, r.rate, r);
-      note('语义判分 · 命中 ' + r.hits + '/' + r.parts + ' 个要点 · 平均相似度 ' + r.avg);
+      var msg = '语义判分 · 命中 ' + r.hits + '/' + r.parts + ' 个要点 · 语义相似度 ' + r.avg + ' · 字面覆盖 ' + r.litAvg;
+      if (r.penalty) msg += ' · 扣分 -' + r.penalty;
+      if (r.missingTerms && r.missingTerms.length) msg += ' · 缺术语：' + r.missingTerms.join('、');
+      note(msg);
     } catch (e) {
       var rf = calcOverlap(u, stripBold(q.answer));
       finish(u, rf.rate, rf);
@@ -2082,6 +2164,7 @@ async function forceUpdate(){
   /* 打开页面即开始加载，状态显示在版本号旁边 */
   setModelState('loading', '模型加载中');
   setTimeout(loadModel, 400);
+  window.__sem = { splitPoints: splitPoints, hardSignals: hardSignals, literalRecall: literalRecall, plain: plain, requiredTerms: requiredTerms };
   window.__loadSemanticModel = loadModel;
 })();
 </script>
