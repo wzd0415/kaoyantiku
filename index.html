@@ -613,7 +613,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v57 · 2026-11-27</span>
+      <span id="verText">v58 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2088,7 +2088,7 @@ async function forceUpdate(){
       var np = plain(pts[i]);
       var contains = np.length >= 6 && nu.indexOf(np) !== -1;
       /* 命中判定用「或」：语义命中、字面覆盖过半、或原文照搬 */
-      if (c >= 0.62 || lr >= 0.7 || contains) { hits++; hitIdx.push(i + 1); }
+      if (c >= 0.66 || lr >= 0.75 || contains) { hits++; hitIdx.push(i + 1); }
     }
 
     var n = pts.length;
@@ -2100,14 +2100,14 @@ async function forceUpdate(){
     /* 语义权重下调：命中率 40% / 语义 30% / 字面覆盖 30%
        单要点题没有"命中率"可言（命中即 1），改用语义+字面各半，避免"沾边就 65 分" */
     var base = n > 1
-      ? 100 * (0.40 * hitRate + 0.30 * semNorm + 0.30 * litAvg)
-      : 100 * (0.50 * semNorm + 0.50 * litAvg);
+      ? 100 * (0.35 * hitRate + 0.30 * semNorm + 0.35 * litAvg)
+      : 100 * (0.45 * semNorm + 0.55 * litAvg);
 
     var hard = hardSignals(std, user);
     var terms = requiredTerms(std, user);
-    var penalty = Math.min(24, hard.missing.length * 8)
-                + (hard.negConflict ? 10 : 0)
-                + Math.min(24, terms.missing.length * 8);
+    var penalty = Math.min(30, hard.missing.length * 10)
+                + (hard.negConflict ? 12 : 0)
+                + Math.min(30, terms.missing.length * 10);
     var score = Math.max(0, Math.min(100, Math.round(base) - penalty));
 
     return {
