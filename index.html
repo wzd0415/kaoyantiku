@@ -40,6 +40,10 @@
   @keyframes qSwap{from{opacity:.72}to{opacity:1}}
   /* 版本号 + 刷新 */
   .ver-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin:24px 0 8px;font-size:12px;color:var(--muted)}
+  #modelState{padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(99,102,241,.12);color:var(--primary-dark)}
+  #modelState[data-state="loading"]{background:rgba(245,158,11,.16);color:#b45309}
+  #modelState[data-state="ready"]{background:rgba(16,185,129,.15);color:#047857}
+  #modelState[data-state="error"]{background:rgba(239,68,68,.12);color:#b91c1c}
 
   /* 设置/选择卡片（紧凑） */
   .section-title{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 8px;letter-spacing:.5px;text-transform:uppercase}
@@ -97,7 +101,9 @@
   /* 判读面板：紧凑一行分数 + 标准答案 */
   .verdict{margin-top:18px;display:none}
   .verdict.show{display:block;animation:viewIn .12s ease-out}
-  .vbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:0 6px 16px -12px rgba(30,41,59,.5);margin-bottom:14px}
+  .vbar{display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:4px 12px 12px 4px;box-shadow:0 6px 16px -12px rgba(30,41,59,.5);margin-bottom:14px}
+  .vbar-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  #modelNote{font-size:12px;color:var(--muted);line-height:1.5}
   .vrate{display:inline-flex;align-items:baseline;gap:2px;font-size:12px;font-weight:700;color:var(--muted)}
   .vrate b{font-size:24px;font-weight:800;color:var(--primary-dark);line-height:1;letter-spacing:-.5px}
   .vrate small{font-size:11px;margin-left:3px}
@@ -422,6 +428,7 @@
           <span class="qnum">第 <strong id="curIdx">1</strong> / <span id="totIdx">5</span> 题</span>
           <span class="badge" id="typeBadge"></span>
           <span class="badge" id="chapBadge"></span>
+
         </div>
       </div>
       <div class="qtext" id="qText"></div>
@@ -439,8 +446,11 @@
       <!-- 判读面板 -->
       <div class="verdict" id="verdict">
         <div class="vbar">
-          <span class="vrate"><b id="rateNum">0</b>%<small>重合率</small></span>
-          <span class="vgrade" id="gradeText"></span>
+          <div class="vbar-row">
+            <span class="vrate"><b id="rateNum">0</b>%<small id="rateLabel">重合率</small></span>
+            <span class="vgrade" id="gradeText"></span>
+          </div>
+          <div id="modelNote" style="display:none"></div>
         </div>
         <div class="block">
           <div class="block-label std">✅ 标准答案</div>
@@ -604,6 +614,7 @@
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
       <span id="verText">v57 · 2026-11-27</span>
+      <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
   </div>
@@ -1940,6 +1951,139 @@ async function forceUpdate(){
   }catch(e){ console.warn('清理缓存失败', e); }
   location.reload();
 }
+</script>
+<script>
+/* ===================== 语义判分（试验版） =====================
+   用中文句向量模型 bge-small-zh-v1.5 判分：
+   - 模型在浏览器本地跑，数据不外传
+   - 首次使用时从国内镜像下载约 23MB，之后走浏览器缓存
+   - 加载失败 / 未就绪时，自动回退到原来的字面重合率判分
+   ============================================================ */
+(function () {
+  var MODEL = { status: 'idle', pipe: null, cache: new Map() };
+  var CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5/+esm';
+  var MIRROR = 'https://hf-mirror.com';
+  var MODEL_ID = 'Xenova/bge-small-zh-v1.5';
+
+  /* 状态显示在题头徽标上、判分详情写在判定面板里，不再用浮动的黑色提示条 */
+  function setModelState(state, text) {
+    var el = document.getElementById('modelState');
+    if (!el) return;
+    el.setAttribute('data-state', state);
+    el.textContent = text;
+  }
+  function note(text) {
+    var el = document.getElementById('modelNote');
+    if (!el) return;
+    if (!text) { el.style.display = 'none'; el.textContent = ''; return; }
+    el.style.display = '';
+    el.textContent = text;
+  }
+
+  async function loadModel() {
+    if (MODEL.status === 'loading' || MODEL.status === 'ready') return;
+    MODEL.status = 'loading';
+    setModelState('loading', '模型加载中');
+    try {
+      var mod = await import(CDN);
+      mod.env.allowLocalModels = false;
+      mod.env.remoteHost = MIRROR;
+      MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, { dtype: 'q8' });
+      MODEL.status = 'ready';
+      setModelState('ready', '模型已部署');
+    } catch (e) {
+      MODEL.status = 'error';
+      setModelState('error', '模型加载失败'); note('语义模型加载失败，已自动回退到字面判分');
+    }
+  }
+
+  async function embed(text) {
+    if (MODEL.cache.has(text)) return MODEL.cache.get(text);
+    var out = await MODEL.pipe(text, { pooling: 'mean', normalize: true });
+    var vec = Array.from(out.data);
+    MODEL.cache.set(text, vec);
+    return vec;
+  }
+  function cos(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+
+  /* 标答拆要点：序号 / 圈号 / 换行 / 分号 / 「定义：特征：分类：」标签 */
+  function splitPoints(std) {
+    var t = String(std || '').replace(/\*\*/g, '').trim();
+    var re = /(?:^|\n|[；;。])\s*(?:[（(]\s*\d{1,2}\s*[)）]|\d{1,2}\s*[.、)）]|[①②③④⑤⑥⑦⑧⑨⑩]|(?:定义|含义|概念|别名|又称|特征|特点|性质|分类|种类|组成|作用|用途|意义|条件)\s*[:：])/;
+    var parts;
+    if (re.test(t)) parts = t.split(re);
+    else if (t.indexOf('\n') > -1) parts = t.split(/\n+/);
+    else if (/[；;]/.test(t)) parts = t.split(/[；;]/);
+    else parts = [t];
+    parts = parts.map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.replace(/\s/g, '').length >= 4; });
+    return parts.length ? parts : [t];
+  }
+
+  async function gradeSemantic(user, std) {
+    var pts = splitPoints(std);
+    var uv = await embed(user);
+    var hits = 0, sum = 0;
+    for (var i = 0; i < pts.length; i++) {
+      var c = cos(uv, await embed(pts[i]));
+      sum += c;
+      if (c >= 0.62) hits++;
+    }
+    var hitRate = hits / pts.length;
+    var avg = sum / pts.length;
+    /* 中文句向量无关文本的基线约 0.35，映射到 0~1 再计分 */
+    var norm = Math.max(0, Math.min(1, (avg - 0.35) / 0.4));
+    var score = Math.round(100 * (0.65 * hitRate + 0.35 * norm));
+    return {
+      rate: Math.max(0, Math.min(100, score)), semantic: true,
+      hits: hits, parts: pts.length, avg: Math.round(avg * 100) / 100
+    };
+  }
+
+  var origSubmit = window.submitAnswer;
+  var judging = false;
+  window.submitAnswer = async function () {
+    if (!origSubmit) return;
+    if (typeof answers === 'undefined' || answers[qIdx] || judging) return;
+    var q = quiz[qIdx];
+    var u = $('answerInput').value.trim();
+    if (u.length < 2) { toast('请先输入答案再提交'); return; }
+
+    if (MODEL.status !== 'ready') {          /* 未就绪：走原来的字面判分 */
+      var r0 = calcOverlap(u, stripBold(q.answer));
+      finish(u, r0.rate, r0);
+      return;
+    }
+    judging = true;
+    $('answerInput').disabled = true;
+    try {
+      var r = await gradeSemantic(u, stripBold(q.answer));
+      finish(u, r.rate, r);
+      note('语义判分 · 命中 ' + r.hits + '/' + r.parts + ' 个要点 · 平均相似度 ' + r.avg);
+    } catch (e) {
+      var rf = calcOverlap(u, stripBold(q.answer));
+      finish(u, rf.rate, rf);
+      note('语义判分失败，已自动回退到字面判分');
+    } finally {
+      judging = false;
+    }
+  };
+
+  function finish(u, rate, res) {
+    answers[qIdx] = { user: u, rate: rate, res: res };
+    results.push({ q: quiz[qIdx], user: u, rate: rate, res: res });
+    recordAnswer(quiz[qIdx].id, rate);
+    var lb = document.getElementById('rateLabel');
+    if (lb) lb.textContent = (res && res.semantic) ? '语义得分' : '重合率';
+    applyJudged();
+    syncComposer();
+  }
+
+  /* 打开页面即开始加载，状态显示在版本号旁边 */
+  setModelState('loading', '模型加载中');
+  setTimeout(loadModel, 400);
+  window.__loadSemanticModel = loadModel;
+})();
 </script>
 </body>
 </html>
