@@ -1,12 +1,13 @@
 {
   "name": "考研大纲答题系统",
   "short_name": "考研答题",
-  "description": "食品加工与营养 / 食品化学 答题、背题、题库管理",
+  "description": "632 食品加工与营养 / 837 食品化学 答题、背题、题库管理，离线可用",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
-  "orientation": "any",
-  "background_color": "#F4F0E8",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#667eea",
   "theme_color": "#4f46e5",
   "lang": "zh-CN",
   "icons": [
