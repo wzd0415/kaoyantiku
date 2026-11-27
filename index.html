@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="考研答题">
 <meta name="description" content="食品加工与营养 / 食品化学 考研大纲答题系统：要点制判分、错题复习、题库管理、学习统计">
 <title>考研大纲答题系统 · 改进版</title>
 <style>
@@ -2385,6 +2389,14 @@ dialog::backdrop{background:rgba(22,26,34,.48);backdrop-filter:blur(2px)}
   var initView = (location.hash || '').replace(/^#\/?/, '');
   setView(VIEWS.indexOf(initView) !== -1 ? initView : (UI.view || 'quiz'), true);
 })();
+</script>
+<script>
+/* 注册 Service Worker：支持「安装到桌面」与离线打开 */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
