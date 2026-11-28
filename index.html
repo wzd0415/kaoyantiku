@@ -428,6 +428,11 @@
   .topnav{padding:var(--sp3) 0 var(--sp2)}
   /* 备注类文字 */
   .subj-sub,.chap-n,.qs-sum,.small,.tiny{color:var(--ink-3)}
+/* 手机端只保留底部导航（压在最后，确保优先级最高） */
+  @media (max-width:767px){
+    .topnav{display:none !important}
+    .tab{white-space:nowrap}
+  }
 </style>
 </head>
 <body>
@@ -768,7 +773,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v103 · 2026-11-28</span>
+      <span id="verText">v104 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
