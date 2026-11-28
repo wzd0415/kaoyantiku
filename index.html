@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#F7F1E1">
+<meta name="theme-color" content="#F2EEE7">
 <meta name="description" content="632 食品加工与营养 / 837 食品化学 答题背题题库，离线可用">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -434,17 +434,6 @@
     .tab{white-space:nowrap}
   }
 /* 顶部状态行：高度贴合水滴/状态栏 */
-/* 顶部状态行（全屏时替代系统状态栏） */
-  .status-row{display:none}
-  @media (max-width:767px){
-    .status-row{display:flex;align-items:center;justify-content:space-between;
-      height:calc(env(safe-area-inset-top) + 26px);
-      padding:env(safe-area-inset-top) 18px 0;
-      margin:0 -12px 12px;
-      background:var(--card);border-bottom:1px solid var(--border);
-      font-size:13px;font-weight:600;color:var(--ink-1);
-      font-variant-numeric:tabular-nums}
-  }
 </style>
 </head>
 <body>
@@ -485,10 +474,7 @@
 </svg>
 
 <div class="app">
-    <div class="status-row" id="statusRow">
-    <span id="clockTime">--:--</span>
-    <span id="batLevel">🔋 --%</span>
-  </div>  <div class="topnav">
+      <div class="topnav">
     <div class="tabs">
       <button class="tab active" data-view="quiz" onclick="switchView('quiz')"><span class="ic"><svg><use href="#icon-quiz"/></svg></span>答题</button>
       <button class="tab" data-view="recite" onclick="switchView('recite')"><span class="ic"><svg><use href="#icon-recite"/></svg></span>背题</button>
@@ -788,7 +774,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v108 · 2026-11-28</span>
+      <span id="verText">v109 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2806,23 +2792,6 @@ window.startRandomPick = startRandomPick;
   };
 
   setTimeout(renderSubjects, 200);
-/* 顶部状态行：时间 + 电量 */
-  function tickClock(){
-    var el=document.getElementById('clockTime'); if(!el) return;
-    var d=new Date();
-    el.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-  }
-  tickClock(); setInterval(tickClock, 20000);
-  if(navigator.getBattery){
-    navigator.getBattery().then(function(b){
-      function up(){
-        var el=document.getElementById('batLevel'); if(!el) return;
-        var p=Math.round(b.level*100);
-        el.textContent=(p<=20?'🪫 ':'🔋 ')+p+'%';
-      }
-      up(); b.addEventListener('levelchange', up);
-    }).catch(function(){});
-  }
   var origRenderBank = window.renderBank;
   if (origRenderBank) {
     window.renderBank = function () {
