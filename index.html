@@ -436,7 +436,7 @@
 /* 顶部状态行：高度贴合水滴/状态栏 */
 /* 顶部长条：高度与水滴一致，上下紧贴 */
   .topcard{display:flex;align-items:center;justify-content:space-between;
-    height:calc(env(safe-area-inset-top) + 4px);
+    height:calc(env(safe-area-inset-top) + 2px);
     margin:4px 0 12px;padding:0 18px;
     background:var(--card);border:1px solid var(--border);border-radius:14px;
     font-size:13px;font-weight:600;color:var(--ink-1);font-variant-numeric:tabular-nums;
@@ -788,7 +788,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v112 · 2026-11-28</span>
+      <span id="verText">v114 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2813,6 +2813,20 @@ window.startRandomPick = startRandomPick;
       function up(){ _batPct = Math.round(b.level*100); }
       up(); b.addEventListener('levelchange', up);
     }).catch(function(){});
+  }
+/* 回到顶部：刷新恢复滚动位置时强制归零 */
+  function toTop(){
+    try{
+      window.scrollTo(0,0);
+      document.documentElement.scrollTop=0;
+      document.body.scrollTop=0;
+    }catch(e){}
+  }
+  window.addEventListener('load', function(){ setTimeout(toTop,0); setTimeout(toTop,80); setTimeout(toTop,260); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(toTop,0); });
+  var _origSwitch = window.switchView;
+  if(typeof _origSwitch === 'function'){
+    window.switchView = function(v){ _origSwitch(v); setTimeout(toTop,0); };
   }
   function topTick(){
     var L=document.getElementById('topLeft'), R=document.getElementById('topRight');
