@@ -690,6 +690,117 @@
   @media (min-width:768px){
     body.quizzing .quiz-list{display:block !important}
   }
+/* PC：body 恢复纵向排列，输入区不再抢占宽度 */
+  @media (min-width:768px){
+    body{display:flex !important;flex-direction:column !important}
+    .composer{width:auto !important;max-width:none !important;margin:0 0 0 64px !important;flex:0 0 auto !important}
+    .app{margin-left:64px;flex:1 1 auto;min-height:0}
+  }
+/* ===== PC 三栏：宽度收口（优先级最高，放最后） ===== */
+  @media (min-width:768px){
+    .app{max-width:none !important;width:100% !important;margin:0 0 0 64px !important;
+         flex:1 1 auto;min-height:0;overflow-y:auto;background:#fff}
+    .view.active#view-quiz{
+      display:grid !important;
+      grid-template-columns:300px minmax(0,1fr) !important;
+      align-items:stretch;
+      width:100% !important;
+    }
+    #setupScreen{grid-column:1;border-right:0.5px solid #E5E5E5;background:#fff;
+                 min-height:calc(100dvh - 58px)}
+    #quizScreen{grid-column:2;background:#fff;padding:20px 24px !important;
+                min-height:calc(100dvh - 58px)}
+    /* 输入区只对齐详情栏（64 图标栏 + 300 列表） */
+    .composer{margin:0 0 0 364px !important;width:auto !important;max-width:none !important;flex:0 0 auto !important}
+  }
+/* ===== 题库页三栏：左列表 + 右编辑 ===== */
+  .bank-editor{display:none}
+  @media (min-width:768px){
+    .view.active#view-bank{display:grid !important;grid-template-columns:340px minmax(0,1fr);
+      align-items:stretch;width:100% !important}
+    .bank-left{grid-column:1;border-right:0.5px solid #E5E5E5;overflow-y:auto;
+      min-height:calc(100dvh - 58px);padding-bottom:16px}
+    .bank-editor{grid-column:2;display:flex;flex-direction:column;background:#fff;
+      min-height:calc(100dvh - 58px);overflow-y:auto}
+    .bank-editor-head{display:flex;align-items:center;justify-content:space-between;
+      padding:14px 20px;border-bottom:0.5px solid #E5E5E5;font-size:15px;font-weight:600}
+    .be-close{background:transparent;border:0;color:#888;font-size:13px;cursor:pointer}
+    .bank-editor-body{padding:16px 20px}
+    .be-empty{color:#999;font-size:14px;padding:24px 0;text-align:center}
+    #bankEditor .qcard-edit{display:block !important;max-height:none !important;opacity:1 !important;
+      border:0 !important;padding:0 !important;margin:0 !important}
+    #bankEditor .qcard-edit .ef-grid{grid-template-columns:1fr 1fr}
+    /* 左栏变紧凑列表 */
+    .bank-left .qcard{background:#fff;border:0;border-bottom:0.5px solid #F2F2F2;border-radius:0;margin:0}
+    .bank-left .qcard-head{padding:12px 14px;cursor:pointer}
+    .bank-left .qcard-title{font-size:14px;line-height:1.45}
+    .bank-left .qcard-actions{display:none}
+    .bank-left .qcard.active{background:#F2FBF5}
+    .bank-left .qcard.active .qcard-title{color:#07C160;font-weight:600}
+  }
+/* ===== 统计页两栏：左日期汇总 + 右明细 ===== */
+  @media (min-width:768px){
+    .view.active#view-stats{display:grid !important;grid-template-columns:340px minmax(0,1fr);
+      align-items:start;width:100% !important}
+    .view.active#view-stats > .hero,
+    .view.active#view-stats > .toolbar{grid-column:1 / -1}
+    .stats-left{grid-column:1;min-height:calc(100dvh - 220px);
+      border-right:0.5px solid #E5E5E5;overflow-y:auto}
+    .stats-right{grid-column:2;padding:0 20px;overflow-y:auto;min-height:calc(100dvh - 220px)}
+    .stats-left .section-title{padding-left:16px}
+    .stats-right .section-title{padding-left:0}
+  }
+/* ===== 背题页 PC 两栏 ===== */
+  #rQuizList{display:none}
+  @media (min-width:768px){
+    .view.active#view-recite{display:grid !important;grid-template-columns:300px minmax(0,1fr);
+      align-items:stretch;width:100% !important}
+    #reciteSetup{grid-column:1;border-right:0.5px solid #E5E5E5;background:#fff;
+      min-height:calc(100dvh - 58px);overflow-y:auto}
+    #reciteScreen{grid-column:2;background:#fff;padding:20px 24px !important;
+      min-height:calc(100dvh - 58px)}
+    body.reciting #rQuizList{display:block !important}
+    #reciteSetup .hero{padding:16px 14px 10px}
+    #reciteSetup .qs-bar{padding:10px 12px}
+  }
+/* ===== 手机端题库：列表 → 详情页 ===== */
+  @media (max-width:767px){
+    .bank-editor{display:none}
+    body.bank-editing .bank-editor{
+      display:flex !important;position:fixed;inset:0;z-index:80;background:#fff;
+      flex-direction:column;
+    }
+    body.bank-editing{overflow:hidden}
+    .bank-editor-head{padding:14px 16px;border-bottom:0.5px solid #E5E5E5;
+      font-size:16px;font-weight:600;background:#F7F7F7}
+    .bank-editor-body{padding:14px 16px 24px;overflow-y:auto;flex:1}
+    #bankEditor .qcard-edit .ef-grid{grid-template-columns:1fr}
+  }
+/* 背题详情：长答案必须换行，不能把左栏挤走 */
+  #reciteScreen{min-width:0 !important;overflow-x:hidden}
+  #rAnswerBox{white-space:pre-wrap !important;word-break:break-word !important;
+    overflow-wrap:anywhere !important;max-width:100% !important;box-sizing:border-box}
+  #reciteScreen .qtext{word-break:break-word;overflow-wrap:anywhere}
+  @media (min-width:768px){
+    #reciteScreen > *{max-width:100%}
+  }
+/* 题目列表项：不再 nowrap 撑宽，改为单行截断 */
+  .quiz-item{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+  #reciteSetup,#setupScreen,#bankEditor{overflow-x:hidden !important}
+  .bank-left{overflow-x:hidden !important}
+/* 背题页暂用单栏（两栏在长答案下不稳定） */
+  @media (min-width:768px){
+    .view.active#view-recite{display:block !important;width:100% !important}
+    #reciteSetup{border-right:0 !important;min-height:auto !important;overflow:visible !important}
+    #reciteScreen{padding:20px 24px !important;min-height:auto !important}
+    #rQuizList{display:none !important}
+  }
+/* 详情区禁止横向滚动：内容溢出直接裁掉，绝不左右位移 */
+  #reciteScreen{overflow:visible !important}
+  #reciteScreen,#quizScreen,#bankEditor,#setupScreen,#reciteSetup{overflow-x:visible !important}
+  .app{overflow-x:clip !important}
+  html,body{overflow-x:clip !important;max-width:100vw}
+  .qtext,#rAnswerBox,.std,.bubble{max-width:100% !important;word-break:break-word !important;overflow-wrap:anywhere !important}
 </style>
 </head>
 <body>
@@ -895,6 +1006,7 @@
       </div>
 
       <ul class="subj-list" id="rSubjList"></ul>
+      <ul class="quiz-list" id="rQuizList"></ul>
 
       <div id="legacyRecite" style="display:none">      <div class="field">
         <label>选择科目</label>
@@ -968,6 +1080,7 @@
 
   <!-- ========== 题库管理视图 ========== -->
   <div class="view" id="view-bank">
+    <div class="bank-left">
     <div class="hero">
       <div class="emoji"><svg><use href="#icon-bank"/></svg></div>
       <h1>题库管理</h1>
@@ -1016,6 +1129,16 @@
 
       </div>
     <div class="qlist" id="qlist" onclick="onListClick(event)"></div>
+    </div><!-- /bank-left -->
+    <div class="bank-editor" id="bankEditor">
+      <div class="bank-editor-head">
+        <span id="bankEditorTitle">题目编辑</span>
+        <button class="be-close" onclick="closeBankEditor()">关闭</button>
+      </div>
+      <div class="bank-editor-body" id="bankEditorBody">
+        <div class="be-empty">从左边选择一道题，在这里编辑</div>
+      </div>
+    </div>
   </div>
 
   <!-- ========== 统计视图 ========== -->
@@ -1029,16 +1152,20 @@
       <div class="spacer"></div>
       <button class="btn btn-danger btn-sm" onclick="resetStats()">重置统计</button>
     </div>
+    <div class="stats-left">
     <div class="section-title">每日汇总</div>
     <div id="dayStatsList"></div>
+    </div><!-- /stats-left -->
+    <div class="stats-right">
     <div class="section-title" style="margin-top:18px">题目正确率明细</div>
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v155 · 2026-11-28</span>
+      <span id="verText">v165 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
+    </div><!-- /stats-right -->
   </div>
 </div>
 <!-- 答题设置弹窗 -->
@@ -2996,7 +3123,8 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
     var n = rCount === 0 ? pool.length : Math.min(rCount, pool.length);
     reciteList = shuffle(pool).slice(0, n);
     rIdx = 0;
-    $('reciteSetup').style.display = 'none';
+    if (window.innerWidth < 768) $('reciteSetup').style.display = 'none';
+    setTimeout(function(){ setDesktopReciteUI(true); renderReciteList(); }, 0);
     $('reciteScreen').style.display = 'block';
     $('rTotIdx').textContent = reciteList.length;
     renderRecite();
@@ -3126,7 +3254,7 @@ window.startRandomPick = startRandomPick;
   }
   var _origQuitRecite = window.quitRecite;
   if(typeof _origQuitRecite === 'function'){
-    window.quitRecite = function(){ if(_origQuitRecite) _origQuitRecite.apply(null, arguments); setTimeout(collapseAll, 0); };
+    window.quitRecite = function(){ if(_origQuitRecite) _origQuitRecite.apply(null, arguments); setTimeout(collapseAll, 0); setTimeout(function(){ try{ setDesktopReciteUI(false); }catch(e){} }, 0); };
   }
   function topTick(){
     var L=document.getElementById('topLeft'), R=document.getElementById('topRight');
@@ -3214,6 +3342,88 @@ window.startRandomPick = startRandomPick;
   var _origRenderQ = window.renderQ;
   if (typeof _origRenderQ === 'function') {
     window.renderQ = function(){ _origRenderQ.apply(null, arguments); renderQuizList(); };
+  }
+
+/* 题库：PC 端把编辑表单搬到右栏 */
+  function isPC(){ return window.innerWidth >= 768; }
+  function closeBankEditor(){
+    document.body.classList.remove('bank-editing');
+    var body = document.getElementById('bankEditorBody');
+    var card = document.querySelector('.bank-left .qcard.active');
+    if (card) card.classList.remove('active');
+    if (body) body.innerHTML = '<div class="be-empty">从左边选择一道题，在这里编辑</div>';
+  }
+  window.closeBankEditor = closeBankEditor;
+
+  function moveEditToPanel(card){
+    var body = document.getElementById('bankEditorBody');
+    if (!body) return;
+    if (window.innerWidth < 768) document.body.classList.add('bank-editing');
+    document.querySelectorAll('.bank-left .qcard.active').forEach(function(el){ el.classList.remove('active'); });
+    card.classList.add('active');
+    var edit = card.querySelector('.qcard-edit');
+    if (!edit) return;
+    edit.classList.add('open');
+    body.innerHTML = '';
+    body.appendChild(edit);
+    var title = document.getElementById('bankEditorTitle');
+    var q = card.querySelector('.qcard-title');
+    if (title) title.textContent = '题目编辑';
+  }
+
+  var _origToggleEdit = window.toggleEdit;
+  if (typeof _origToggleEdit === 'function') {
+    window.toggleEdit = function(qid, forceOpen){
+      _origToggleEdit.apply(null, arguments);
+      var card = document.querySelector('.qcard[data-id="' + qid + '"]');
+      if (card) setTimeout(function(){ moveEditToPanel(card); }, 0);
+    };
+  }
+
+/* 题库列表：点整行进入编辑（PC） */
+  document.addEventListener('click', function(e){
+    var card = e.target.closest && e.target.closest('.qcard');
+    if (!card) return;
+    if (e.target.closest('.qcard-edit')) return;
+    if (e.target.closest('[data-act="del"]')) return;
+    if (e.target.closest('[data-act="edit"]')) return;
+    toggleEdit(card.dataset.id, true);
+  }, true);
+
+/* 背题：PC 左栏题目列表 */
+  function renderReciteList(){
+    var host = document.getElementById('rQuizList');
+    if (!host) return;
+    host.innerHTML = '';
+    if (typeof reciteList === 'undefined' || !reciteList || !reciteList.length) return;
+    reciteList.forEach(function (q, i) {
+      var li = document.createElement('li');
+      li.className = 'quiz-item' + (i === rIdx ? ' on' : '');
+      li.innerHTML = '<span class="qno">' + (i + 1) + '</span>' + String(q.question || '').replace(/\s+/g, ' ').slice(0, 22);
+      li.onclick = function () {
+        if (i === rIdx) return;
+        rIdx = i;
+        renderRecite();
+      };
+      host.appendChild(li);
+    });
+  }
+  function setDesktopReciteUI(on){
+    return; /* 背题页暂时保持单栏 */
+    var rs = document.getElementById('reciteSetup');
+    var sl = document.getElementById('rSubjList');
+    var ql = document.getElementById('rQuizList');
+    if (!rs || !sl || !ql) return;
+    rs.style.display = 'block';
+    sl.style.display = on ? 'none' : '';
+    ql.style.display = on ? 'block' : 'none';
+    var els = rs.querySelectorAll('.hero, .qs-bar');
+    for (var i = 0; i < els.length; i++) els[i].style.display = on ? 'none' : '';
+    document.body.classList.toggle('reciting', !!on);
+  }
+  var _origRenderRecite = window.renderRecite;
+  if (typeof _origRenderRecite === 'function') {
+    window.renderRecite = function(){ _origRenderRecite.apply(null, arguments); renderReciteList(); };
   }
 
   var origRenderBank = window.renderBank;
