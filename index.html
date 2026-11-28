@@ -457,7 +457,7 @@
     .app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:none;width:100%;display:flex;flex-direction:column}
     /* 内容短时撑满可视区，内容长时按实际高度增长，保证最后一个元素能滚到 */
     /* 用 flex-grow 填满剩余空间，内容更高时按内容高度增长（不产生多余滚动） */
-    .view.active{flex:1 0 auto;min-height:0;padding-bottom:8px}
+    .view.active{flex:1 0 auto;min-height:0;padding-bottom:0}
     .topcard{position:sticky;top:0;z-index:6}
   }
 /* 章节展开：先慢后快再急停 + 逐条浮现 */
@@ -498,6 +498,198 @@
   .app,html,body,body *{scrollbar-width:none;-ms-overflow-style:none}
   .app::-webkit-scrollbar,html::-webkit-scrollbar,body::-webkit-scrollbar,
   body *::-webkit-scrollbar{width:0;height:0;display:none}
+/* 顶部长条固定尺寸，不参与 flex 伸缩 */
+  .topcard{flex:0 0 auto;min-height:calc(env(safe-area-inset-top) + 2px)}
+  @media (min-width:768px){
+    .topcard{min-height:40px}
+  }
+/* ===== 微信风格：白 / 灰 / 绿，去掉卡片与顶栏 ===== */
+  :root{
+    --primary:#07C160;--primary-dark:#06AD56;--primary-light:#4CD98A;
+    --success:#07C160;--danger:#FA5151;--warning:#FFC300;
+    --bg:#EDEDED;--card:#FFFFFF;--surface:#FFFFFF;
+    --text:#191919;--muted:#888888;--border:#E5E5E5;--bg-soft:#F7F7F7;
+  }
+  body{background:#EDEDED}
+  .topnav,.topcard{display:none !important}
+  .view{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;max-width:none}
+  .hero{padding:18px 16px 10px;gap:8px}
+  .hero .emoji{width:22px;height:22px}
+  .hero .emoji svg{width:22px;height:22px;color:#07C160}
+  .hero h1{font-size:17px;font-weight:600;color:#191919}
+  .qs-bar{background:#fff;padding:12px 16px;margin:0;border-bottom:1px solid #E5E5E5;flex-wrap:nowrap}
+  .qs-sum{color:#888;font-size:13px}
+  .subj-list{background:#fff}
+  .subj-item{background:#fff;border:0;border-bottom:1px solid #E5E5E5;border-radius:0;margin:0}
+  .subj-item:hover{background:#F7F7F7;box-shadow:none}
+  .subj-head{padding:15px 16px;gap:10px}
+  .subj-name{font-size:16px;font-weight:400;color:#191919}
+  .subj-sub{font-size:13px;color:#888;margin-top:1px}
+  .chev{color:#B2B2B2}
+  .chev.open{color:#07C160}
+  .go{border:0;background:transparent;color:#C7C7CC;width:24px;height:24px}
+  .go:hover{background:transparent;color:#07C160}
+  .chap-list{padding:0;background:#fff}
+  .chap-item{background:#fff;border-bottom:1px solid #F2F2F2;border-radius:0;padding:14px 16px 14px 30px;font-size:15px}
+  .chap-item:hover{background:#F7F7F7}
+  .chap-n{color:#B2B2B2;font-size:13px}
+  .btn{border-radius:6px;font-weight:500}
+  .btn-primary{background:#07C160;box-shadow:none}
+  .btn-primary:hover{background:#06AD56}
+  .btn-ghost{background:#F2F2F2;border:0;color:#191919}
+  .btn-ghost:hover{background:#E9E9E9}
+  .btn-danger{background:transparent;border:0;color:#FA5151}
+  .badge{background:#F2F2F2;color:#666;border-radius:4px}
+  /* 底部导航：整条白底 + 细分隔线，选中变绿 */
+  .tabbar{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid #E5E5E5;
+          background:#fff;box-shadow:none;padding:0 0 env(safe-area-inset-bottom)}
+  .tabbar-item{color:#7A7A7A;font-size:11px;padding:8px 4px 6px}
+  .tabbar-item.active{color:#07C160;background:transparent}
+  .tabbar-item svg{width:22px;height:22px}
+  /* 弹窗也去掉圆角卡片感 */
+  .qs-modal{border-radius:12px}
+  body{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+/* PC：内容 640px 居中，像微信电脑版 */
+  @media (min-width:768px){
+    body{padding:0 0 calc(58px + env(safe-area-inset-bottom));background:#EDEDED}
+    .app{max-width:640px;margin:0 auto;background:#fff;min-height:calc(100vh - var(--navh,58px));
+         border-left:1px solid #E5E5E5;border-right:1px solid #E5E5E5}
+    .tabbar{display:flex !important;left:50%;right:auto;transform:translateX(-50%);width:min(640px,100%);
+            border-left:1px solid #E5E5E5;border-right:1px solid #E5E5E5}
+  }
+/* 顶部栏与底部导航统一灰白，并与内容连成一体 */
+  .hero{background:#F7F7F7;border-bottom:1px solid #E5E5E5;padding:16px 16px 12px}
+  .tabbar{background:#F7F7F7 !important;border-top:1px solid #E5E5E5;box-shadow:none}
+  .tabbar-item{color:#7A7A7A}
+  .tabbar-item.active{color:#07C160;background:transparent}
+  @media (min-width:768px){
+    .app{background:#F7F7F7;border-left:0;border-right:0}
+    .tabbar{border-left:0 !important;border-right:0 !important}
+    body{padding-bottom:58px}
+  }
+/* 更细的分隔：微信风格几乎无缝 */
+  .hero{background:#F7F7F7;border-bottom:0}
+  .tabbar{background:#F7F7F7 !important;border-top:0 !important;box-shadow:none}
+  .subj-item{border-bottom:0.5px solid #EFEFEF}
+  .chap-item{border-bottom:0.5px solid #F5F5F5}
+  .qs-bar{border-bottom:0.5px solid #EFEFEF}
+  @media (max-width:767px){
+    .qs-bar{border-bottom:0.5px solid #EFEFEF}
+  }
+/* 底部留白 = 导航实际高度，确保内容与导航无缝 */
+  body{padding-bottom:var(--navh, 58px) !important}
+  .tabbar{bottom:0 !important}
+/* 内容区与导航之间不保留任何底部留白 */
+  .view, .view.active{padding-bottom:0 !important}
+  .app{padding-bottom:0 !important}
+  .subj-list{margin-bottom:0}
+/* 底部导航改为布局内元素：和内容天然贴合，不再需要留白计算 */
+  .tabbar{
+    position:static !important;left:auto !important;right:auto !important;
+    transform:none !important;width:100% !important;
+    display:flex !important;flex:0 0 auto;
+    border-left:0 !important;border-right:0 !important;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .tabbar-inner{display:flex;width:100%}
+  body{padding-bottom:0 !important}
+  @media (min-width:768px){
+    .tabbar{max-width:640px;margin:0 auto}
+  }
+/* PC：同样用容器滚动，导航固定在底部且与内容贴合 */
+  @media (min-width:768px){
+    html,body{height:100vh;height:100dvh;overflow:hidden}
+    body{display:flex;flex-direction:column;padding:0}
+    .app{flex:1 1 auto;min-height:0;overflow-y:auto;max-width:640px;margin:0 auto;width:100%;
+         background:#fff;border-left:1px solid #EDEDED;border-right:1px solid #EDEDED}
+    .tabbar{max-width:640px;margin:0 auto;width:100%;border-top:0;background:#F7F7F7}
+  }
+/* 列表块与按钮块之间不留缝，任何宽度下都连成一块白色 */
+  .qs-bar{margin:0 !important;border-bottom:0.5px solid #EFEFEF}
+  .qs-bar-end{margin:0 !important;padding:14px 16px;background:#fff}
+  .qs-bar-end .btn{background:#F2F2F2;border:0;color:#191919}
+  .subj-list{margin:0 !important;background:#fff}
+  .view,.view.active{padding:0;background:transparent}
+  .hero{margin:0}
+  .chip-block{margin:0}
+/* 内容区整体白底，一直铺到底部导航上沿，任何宽度都不留灰缝 */
+  .app{background:#fff !important}
+  .view,.view.active{background:transparent !important;flex:1 1 auto !important}
+  @media (min-width:768px){
+    .app{background:#fff !important}
+  }
+/* 输入区改成微信样式：通栏、浅灰底、顶部细线、绿色发送 */
+  .composer{
+    position:static !important;left:auto !important;right:auto !important;bottom:auto !important;
+    transform:none !important;max-width:none !important;width:100% !important;margin:0 !important;
+    border:0 !important;border-top:0.5px solid #E0E0E0 !important;border-radius:0 !important;
+    background:#F7F7F7 !important;box-shadow:none !important;
+    padding:8px 12px !important;gap:8px !important;flex:0 0 auto;
+  }
+  .composer textarea{
+    background:#fff !important;border:0 !important;border-radius:4px !important;
+    font-size:15px !important;line-height:1.4 !important;min-height:38px !important;
+    padding:9px 10px !important;max-height:120px !important;box-shadow:0 0 0 0.5px #E5E5E5 inset;
+  }
+  .composer textarea:focus{box-shadow:0 0 0 1px #07C160 inset !important;outline:none}
+  .send-btn{
+    background:#07C160 !important;border-radius:4px !important;height:38px !important;
+    padding:0 16px !important;font-size:15px !important;font-weight:500 !important;color:#fff !important;
+  }
+  .send-btn:disabled{background:#9EDFB8 !important}
+  @media (min-width:768px){
+    .composer{max-width:640px !important;margin:0 auto !important;width:100% !important}
+  }
+/* ===== PC：微信电脑版三栏（图标栏 / 列表 / 详情） ===== */
+  @media (min-width:768px){
+    html,body{height:100dvh;overflow:hidden}
+    body{display:flex;flex-direction:row;padding:0 !important;background:#EDEDED}
+
+    /* 左侧图标栏 */
+    .tabbar{
+      position:fixed !important;left:0;top:0;bottom:0;
+      width:64px !important;max-width:64px !important;margin:0 !important;
+      display:flex !important;flex-direction:column;
+      background:#F7F7F7 !important;border:0 !important;border-right:1px solid #E5E5E5 !important;
+      padding:10px 0 0 !important;
+    }
+    .tabbar-inner{display:flex;flex-direction:column;width:100%;gap:2px}
+    .tabbar-item{flex:0 0 auto;padding:10px 0 !important;border-radius:6px;margin:0 6px}
+
+    /* 右侧主区域 */
+    .app{margin-left:64px;flex:1 1 auto;min-height:0;max-width:none !important;
+         width:auto !important;overflow-y:auto;background:#fff;
+         border:0 !important;display:flex;flex-direction:column}
+    .composer{margin-left:64px !important;max-width:none !important}
+
+    /* 答题页两栏 */
+    .view.active#view-quiz{display:grid;grid-template-columns:300px 1fr;align-items:stretch}
+    #setupScreen{grid-column:1;border-right:1px solid #E5E5E5;min-height:calc(100dvh - 64px)}
+    #quizScreen{grid-column:2;padding:18px 22px;min-height:calc(100dvh - 64px)}
+    #setupScreen .hero{padding:16px 14px 10px}
+    #setupScreen .qs-bar{padding:10px 12px}
+    #setupScreen .subj-head{padding:12px 12px}
+    #setupScreen .chap-item{padding:10px 12px 10px 24px}
+  }
+/* 答题时，左侧栏换成本轮题目列表 */
+  .quiz-list{list-style:none;margin:0;padding:0;background:#fff}
+  .quiz-item{padding:12px 14px;font-size:14px;color:#191919;border-bottom:0.5px solid #F2F2F2;
+    cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .quiz-item:hover{background:#F7F7F7}
+  .quiz-item.on{color:#07C160;background:#F2FBF5;font-weight:600}
+  .quiz-item .qno{color:#B2B2B2;margin-right:6px;font-weight:400}
+  .quiz-item.on .qno{color:#07C160}
+  @media (min-width:768px){
+    body.quizzing #setupScreen > .hero,
+    body.quizzing #setupScreen > .qs-bar,
+    body.quizzing #setupScreen > #subjList{display:none !important}
+    body.quizzing #quizList{display:block !important}
+  }
+/* 本轮题目列表：默认隐藏，答题时显示 */
+  .quiz-list{display:none}
+  @media (min-width:768px){
+    body.quizzing .quiz-list{display:block !important}
+  }
 </style>
 </head>
 <body>
@@ -567,8 +759,9 @@
       </div>
 
       <ul class="subj-list" id="subjList"></ul>
+      <ul class="quiz-list" id="quizList"></ul>
 
-      <div class="qs-bar" style="margin-top:14px">
+      <div class="qs-bar qs-bar-end">
         <button class="btn btn-ghost btn-sm" onclick="startRandomPick()">🎲 随机抽题</button>
         <button class="btn btn-ghost btn-sm" onclick="startRandomExam()">📝 组卷 10+10+2</button>
       </div>
@@ -842,7 +1035,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v137 · 2026-11-28</span>
+      <span id="verText">v155 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -1250,7 +1443,7 @@ function startQuiz(){
   quiz=shuffle(pool).slice(0,n);
   lastStartMode='normal';
   qIdx=0; results=[]; answers=[];
-  $('setupScreen').style.display='none'; document.body.classList.remove('picker-open');
+  if (window.innerWidth < 768) $('setupScreen').style.display='none'; document.body.classList.remove('picker-open');
   $('resultScreen').style.display='none'; document.body.classList.remove('picker-open');
   $('quizScreen').style.display='block';
   $('totIdx').textContent=quiz.length;
@@ -1280,7 +1473,7 @@ function startRandomExam(){  const spec={名词解释:10,简答题:10,论述题:
   // 各题型内部已 shuffle，整卷不再打乱，保持顺序：名词解释 → 简答 → 论述
   lastStartMode='random';
   qIdx=0; results=[]; answers=[];
-  $('setupScreen').style.display='none'; document.body.classList.remove('picker-open');
+  if (window.innerWidth < 768) $('setupScreen').style.display='none'; document.body.classList.remove('picker-open');
   $('resultScreen').style.display='none'; document.body.classList.remove('picker-open');
   $('quizScreen').style.display='block';
   $('totIdx').textContent=quiz.length;
@@ -2691,11 +2884,12 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
     quiz = shuffle(pool).slice(0, n);
     lastStartMode = 'normal';
     qIdx = 0; results = []; answers = [];
-    $('setupScreen').style.display = 'none';
+    if (window.innerWidth < 768) $('setupScreen').style.display = 'none';
     document.body.classList.remove('picker-open');
     $('resultScreen').style.display = 'none';
     $('quizScreen').style.display = 'block';
     $('totIdx').textContent = quiz.length;
+    setTimeout(function(){ applyLayoutMode(); renderQuizList(); }, 0);
     document.body.classList.add('in-session', 'quizzing');
     pushQuizHistory();
     startTimer();
@@ -2928,7 +3122,7 @@ window.startRandomPick = startRandomPick;
   }
   var _origResetSetup = window.resetToSetup;
   if(typeof _origResetSetup === 'function'){
-    window.resetToSetup = function(){ if(_origResetSetup) _origResetSetup.apply(null, arguments); setTimeout(collapseAll, 0); };
+    window.resetToSetup = function(){ if(_origResetSetup) _origResetSetup.apply(null, arguments); setTimeout(collapseAll, 0); setTimeout(function(){ try{ applyLayoutMode(); }catch(e){} }, 0); };
   }
   var _origQuitRecite = window.quitRecite;
   if(typeof _origQuitRecite === 'function'){
@@ -2950,6 +3144,78 @@ window.startRandomPick = startRandomPick;
     }
   }
   topTick(); setInterval(topTick, 1000);
+/* 同步底部导航高度到留白 */
+  function syncNavHeight(){
+    var tb = document.querySelector('.tabbar');
+    if (!tb) return;
+    var h = tb.offsetHeight || 0;
+    if (h > 0) document.documentElement.style.setProperty('--navh', h + 'px');
+  }
+  window.addEventListener('load', syncNavHeight);
+  window.addEventListener('resize', syncNavHeight);
+  setTimeout(syncNavHeight, 300);
+  setTimeout(syncNavHeight, 1200);
+
+/* 根据当前窗口宽度与答题状态，重新应用布局（含窗口缩放/拖拽） */
+  function applyLayoutMode(){
+    var quizzing = document.body.classList.contains('quizzing');
+    var ss = document.getElementById('setupScreen');
+    var sl = document.getElementById('subjList');
+    var ql = document.getElementById('quizList');
+    if (!ss || !sl || !ql) return;
+    if (window.innerWidth < 768) {
+      sl.style.display = '';
+      ql.style.display = 'none';
+      ss.style.display = quizzing ? 'none' : 'block';
+      var els = ss.querySelectorAll('.hero, .qs-bar');
+      for (var i = 0; i < els.length; i++) els[i].style.display = '';
+    } else {
+      setDesktopQuizUI(quizzing);
+    }
+  }
+  window.addEventListener('resize', function(){ setTimeout(applyLayoutMode, 60); });
+  window.addEventListener('orientationchange', function(){ setTimeout(applyLayoutMode, 200); });
+
+/* PC 答题时：左栏由科目列表切换为题目列表（用 JS 直接控制，避免 CSS 冲突） */
+  function setDesktopQuizUI(on){
+    if (window.innerWidth < 768) return;
+    var ss = document.getElementById('setupScreen');
+    var sl = document.getElementById('subjList');
+    var ql = document.getElementById('quizList');
+    if (!ss || !sl || !ql) return;
+    ss.style.display = 'block';
+    sl.style.display = on ? 'none' : '';
+    ql.style.display = on ? 'block' : 'none';
+    var hideEls = ss.querySelectorAll('.hero, .qs-bar');
+    for (var i = 0; i < hideEls.length; i++) hideEls[i].style.display = on ? 'none' : '';
+  }
+
+/* 本轮题目列表（PC 左栏） */
+  function renderQuizList(){
+    var host = document.getElementById('quizList');
+    if (!host) return;
+    host.innerHTML = '';
+    if (typeof quiz === 'undefined' || !quiz || !quiz.length) return;
+    quiz.forEach(function (q, i) {
+      var li = document.createElement('li');
+      li.className = 'quiz-item' + (i === qIdx ? ' on' : '');
+      var title = String(q.question || '').replace(/\s+/g, ' ').slice(0, 22);
+      li.innerHTML = '<span class="qno">' + (i + 1) + '</span>' + title;
+      li.onclick = function () {
+        if (i === qIdx) return;
+        qIdx = i;
+        renderQ();
+        renderQuizList();
+      };
+      host.appendChild(li);
+    });
+  }
+  window.renderQuizList = renderQuizList;
+  var _origRenderQ = window.renderQ;
+  if (typeof _origRenderQ === 'function') {
+    window.renderQ = function(){ _origRenderQ.apply(null, arguments); renderQuizList(); };
+  }
+
   var origRenderBank = window.renderBank;
   if (origRenderBank) {
     window.renderBank = function () {
