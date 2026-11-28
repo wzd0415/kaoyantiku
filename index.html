@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#2f7d63">
 <meta name="description" content="632 食品加工与营养 / 837 食品化学 答题背题题库，离线可用">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,10 +14,11 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{
-    --primary:#6366f1;--primary-dark:#4f46e5;--primary-light:#818cf8;
-    --success:#10b981;--danger:#ef4444;--warning:#f59e0b;
-    --bg:linear-gradient(165deg,#F2EEE7 0%,#EFEAE2 55%,#EBE5DB 100%);
-    --card:#F9F6F0;--surface:#FFFDF9;--text:#1e293b;--muted:#6b6256;--border:#e3dbcd;--bg-soft:#F4F0E8;
+    /* 护眼豆绿：低饱和暖绿底，白不是主色，长时间看不刺眼 */
+    --primary:#2f7d63;--primary-dark:#1f6b52;--primary-light:#5aa98c;
+    --success:#2f9e6d;--danger:#d9534f;--warning:#c98a2b;
+    --bg:linear-gradient(170deg,#E7F0E4 0%,#E3EDE6 50%,#DCE9E3 100%);
+    --card:#F4F9F1;--surface:#FBFDF8;--text:#1d2a24;--muted:#5f7169;--border:#d3e2d5;--bg-soft:#EAF2E7;
   }
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);min-height:100vh;color:var(--text);padding:0 12px 0;line-height:1.5;-webkit-text-size-adjust:100%}
   html{height:100%;overflow-y:auto;overscroll-behavior-y:none;touch-action:manipulation}
@@ -78,7 +79,18 @@
   .chap-n{margin-left:auto;font-size:11px;color:var(--muted)}
   .chap-go{color:var(--muted);display:inline-flex}
   .qs-mask{position:fixed;inset:0;background:rgba(20,24,32,.45);z-index:60}
-  .qs-modal{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);background:var(--surface);border-radius:18px 18px 0 0;z-index:61;padding:16px 18px 22px;box-shadow:0 -12px 40px rgba(0,0,0,.25)}
+  .qs-modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:86vh;overflow:auto;background:var(--surface);border-radius:18px;z-index:61;padding:18px 20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.3);animation:qsIn .18s ease-out}
+  @keyframes qsIn{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}
+  .subj-item{transition:box-shadow .18s,border-color .18s,transform .12s}
+  .subj-item:hover{box-shadow:0 8px 22px -14px rgba(30,41,59,.5);border-color:var(--primary-light)}
+  .subj-head{cursor:pointer}
+  .subj-item:active{transform:scale(.995)}
+  .chap-item{transition:background .15s,color .15s}
+  .chap-item:active{background:var(--primary-soft)}
+  .chap-list{animation:chapIn .18s ease-out}
+  @keyframes chapIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .chev,.go{transition:transform .18s,background .18s,color .18s,border-color .18s}
+  .go:active{transform:scale(.92)}
   .qs-modal-h{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:14px}
   .qs-x{border:0;background:transparent;font-size:16px;color:var(--muted);cursor:pointer}
   .chip-block{margin-bottom:12px}
@@ -93,7 +105,7 @@
   .range{width:100%;accent-color:var(--primary);height:24px}
   .hero .emoji{margin-bottom:4px;color:var(--primary)}
   .hero .emoji svg{width:48px;height:48px;display:block;color:inherit}
-  .hero h1{font-size:20px;margin-bottom:4px;background:linear-gradient(135deg,var(--primary),#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .hero h1{font-size:20px;margin-bottom:4px;background:linear-gradient(135deg,var(--primary),#1f6b52);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
   .hero p{color:var(--muted);font-size:12px;line-height:1.5}
 
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 28px;border:none;border-radius:11px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:.18s}
@@ -152,7 +164,7 @@
   .block-label{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:6px}
   .block-label.std{color:var(--primary-dark)}
   .block-label.usr{color:var(--text)}
-  .block-label.ana{color:#7c3aed}
+  .block-label.ana{color:#1f6b52}
   .block-body{font-size:14px;line-height:1.7;padding:14px;border-radius:10px;background:var(--bg-soft);border:1px solid var(--border);white-space:pre-wrap;word-break:break-word}
   .block-body.std{background:linear-gradient(180deg,#ffffff,#fbfaff);border:1px solid #e0d9fb;border-left:4px solid var(--primary);border-radius:4px 12px 12px 4px;box-shadow:0 4px 14px -12px rgba(99,102,241,.8)}
   .block-body.usr{background:rgba(245,158,11,.05);border-color:#fde68a}
@@ -515,7 +527,7 @@
         <div style="text-align:center"><div style="font-size:34px;font-weight:800;color:var(--primary-dark)" id="avgRate">0%</div><div style="font-size:12px;color:var(--muted)">平均重合率</div></div>
         <div style="text-align:center"><div style="font-size:34px;font-weight:800;color:var(--success)" id="bestRate">0%</div><div style="font-size:12px;color:var(--muted)">最高重合率</div></div>
         <div style="text-align:center"><div style="font-size:34px;font-weight:800;color:var(--warning)" id="worstRate">0%</div><div style="font-size:12px;color:var(--muted)">最低重合率</div></div>
-        <div style="text-align:center"><div style="font-size:34px;font-weight:800;color:#6366f1"><span id="resTime">00:00</span></div><div style="font-size:12px;color:var(--muted)">答题用时</div></div>
+        <div style="text-align:center"><div style="font-size:34px;font-weight:800;color:#2f7d63"><span id="resTime">00:00</span></div><div style="font-size:12px;color:var(--muted)">答题用时</div></div>
       </div>
       <div class="block-label std">逐题详情</div>
       <div id="resList" style="margin-bottom:18px"></div>
@@ -534,7 +546,15 @@
         <div class="emoji"><svg><use href="#icon-recite"/></svg></div>
         <h1>背题模式</h1>
       </div>
-      <div class="field">
+      <div class="qs-bar">
+        <button class="btn btn-ghost btn-sm" onclick="openQuizSettings('recite')">⚙ 背题设置</button>
+        <label class="qs-orig"><input type="checkbox" id="rOrigChk" onchange="toggleOrigRecite(); try{renderReciteSubjects()}catch(e){}"> 只背原题</label>
+        <span class="qs-sum" id="reciteSummary"></span>
+      </div>
+
+      <ul class="subj-list" id="rSubjList"></ul>
+
+      <div id="legacyRecite" style="display:none">      <div class="field">
         <label>选择科目</label>
         <div class="pick-pill" id="rSubjectPill" onclick="toggleFilterPicker('recite','subject')">
           <span id="rSubjectLabel">全部</span><span class="pick-arrow">▼</span>
@@ -578,6 +598,7 @@
         </div>
       </div>
       <button class="btn btn-primary btn-full" id="reciteStartBtn" onclick="startRecite()">开始背题</button>
+      </div>
     </div>
 
     <!-- 背题页 -->
@@ -672,7 +693,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v78 · 2026-11-28</span>
+      <span id="verText">v80 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -870,7 +891,7 @@ function switchView(v){
   document.querySelectorAll('.tabbar-item').forEach(t=>t.classList.toggle('active', t.dataset.view===v));
   window.scrollTo(0,0);
   if(v==='bank') renderBank();
-  if(v==='recite') buildReciteOpts();
+  if(v==='recite') { buildReciteOpts(); try{renderReciteSubjects()}catch(e){} }
   if(v==='stats') renderStats();
 }
 
@@ -1607,7 +1628,7 @@ function buildEditForm(qid){
     <label>标准答案（用 **文字** 可实现加粗）</label>
     <textarea id="ef-an-${qid}" rows="4">${esc(q.answer)}</textarea>
     <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin:10px 0 6px;cursor:pointer">
-      <input type="checkbox" id="ef-orig-${qid}" ${q.isOriginal?'checked':''} style="width:18px;height:18px;padding:0;margin:0;flex:none;accent-color:#6366f1">
+      <input type="checkbox" id="ef-orig-${qid}" ${q.isOriginal?'checked':''} style="width:18px;height:18px;padding:0;margin:0;flex:none;accent-color:#2f7d63">
       <span>📌 标记为原题</span>
     </label>
     <div class="row"><button class="btn btn-primary btn-sm" data-act="save">保存</button><button class="btn btn-ghost btn-sm" data-act="collapse">收起</button></div>`;
@@ -2289,7 +2310,7 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
         VEC.keys.add(k);
       }
       refreshVecStatus();
-      try { renderSubjects(); } catch (e) {}
+      try { renderSubjects(); renderReciteSubjects(); } catch (e) {}
       precomputePoints();
     } catch (e) { /* 没有包就当不存在 */ }
   }
@@ -2501,6 +2522,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
 
       var head = document.createElement('div');
       head.className = 'subj-head';
+      head.onclick = function () { startQuizWith(poolOf(ids)); };
 
       var chev = document.createElement('button');
       chev.className = 'chev' + (_openGroup === gi ? ' open' : '');
@@ -2551,39 +2573,131 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
     if (sum) sum.textContent = (selCount || 5) + ' 题 · ' + (selType === 'all' ? '全部题型' : selType);
   }
 
-  /* 设置弹窗 */
-  function openQuizSettings() {
+  /* 设置弹窗：quiz / recite 共用，按 target 读写对应状态 */
+  var _qsTarget = 'quiz';
+  function openQuizSettings(target) {
+    _qsTarget = target === 'recite' ? 'recite' : 'quiz';
     var m = document.getElementById('qsModal'), k = document.getElementById('qsMask');
     if (k) k.style.display = 'block';
     if (m) m.style.display = 'block';
+    var cnt = _qsTarget === 'recite' ? rCount : selCount;
+    var typ = _qsTarget === 'recite' ? rType : selType;
     var rng = document.getElementById('countRange');
-    if (rng) rng.value = selCount || 5;
+    if (rng) rng.value = cnt || 5;
     var cv = document.getElementById('countVal');
-    if (cv) cv.textContent = selCount || 5;
+    if (cv) cv.textContent = cnt || 5;
     chipRow(document.getElementById('chipType'),
       [{ v: 'all', t: '全部' }].concat(['名词解释', '简答题', '论述题'].map(function (x) { return { v: x, t: x }; })),
-      selType, function (v) { selType = v; openQuizSettings(); renderSubjects(); });
+      typ, function (v) {
+        if (_qsTarget === 'recite') rType = v; else selType = v;
+        openQuizSettings(_qsTarget); refreshSummaries();
+      });
   }
   function closeQuizSettings() {
     var m = document.getElementById('qsModal'), k = document.getElementById('qsMask');
     if (k) k.style.display = 'none';
     if (m) m.style.display = 'none';
-    renderSubjects();
+    refreshSummaries();
   }
   window.openQuizSettings = openQuizSettings;
   window.closeQuizSettings = closeQuizSettings;
 
   document.addEventListener('input', function (e) {
     if (e.target && e.target.id === 'countRange') {
-      selCount = Number(e.target.value) || 5;
+      var v = Number(e.target.value) || 5;
+      if (_qsTarget === 'recite') rCount = v; else selCount = v;
       var cv = document.getElementById('countVal');
-      if (cv) cv.textContent = selCount;
-      var sum = document.getElementById('settingsSummary');
-      if (sum) sum.textContent = selCount + ' 题 · ' + (selType === 'all' ? '全部题型' : selType);
-      renderSubjects();
+      if (cv) cv.textContent = v;
+      refreshSummaries();
     }
   });
 
+  function refreshSummaries() {
+    var qs = document.getElementById('settingsSummary');
+    if (qs) qs.textContent = (selCount || 5) + ' 题 · ' + (selType === 'all' ? '全部题型' : selType);
+    var rs = document.getElementById('reciteSummary');
+    if (rs) rs.textContent = (rCount || 5) + ' 题 · ' + (rType === 'all' ? '全部题型' : rType);
+    if (typeof renderSubjects === 'function') renderSubjects();
+    if (typeof renderReciteSubjects === 'function') renderReciteSubjects();
+  }
+
+  /* 背题页的科目列表 */
+  var _rOpenGroup = -1;
+  function recitePoolOf(chapterIds) {
+    return BANK.questions.filter(function (q) {
+      if (rOrigOnly && !q.isOriginal) return false;
+      if (rType !== 'all' && q.type !== rType) return false;
+      return chapterIds.indexOf(q.chapterId) >= 0;
+    });
+  }
+  function startReciteWith(pool) {
+    if (!pool || !pool.length) { toast('该条件下暂无题目'); return; }
+    var n = rCount === 0 ? pool.length : Math.min(rCount, pool.length);
+    reciteList = shuffle(pool).slice(0, n);
+    rIdx = 0;
+    $('reciteSetup').style.display = 'none';
+    $('reciteScreen').style.display = 'block';
+    $('rTotIdx').textContent = reciteList.length;
+    renderRecite();
+  }
+  function renderReciteSubjects() {
+    var host = document.getElementById('rSubjList');
+    if (!host || typeof BANK === 'undefined') return;
+    var groups = quizGroups();
+    host.innerHTML = '';
+    groups.forEach(function (g, gi) {
+      var ids = g.chapters.map(function (c) { return c.id; });
+      var total = recitePoolOf(ids).length;
+      var li = document.createElement('li');
+      li.className = 'subj-item';
+
+      var head = document.createElement('div');
+      head.className = 'subj-head';
+      head.onclick = function () { startReciteWith(recitePoolOf(ids)); };
+
+      var chev = document.createElement('button');
+      chev.className = 'chev' + (_rOpenGroup === gi ? ' open' : '');
+      chev.type = 'button';
+      chev.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      chev.onclick = function (e) { e.stopPropagation(); _rOpenGroup = (_rOpenGroup === gi ? -1 : gi); renderReciteSubjects(); };
+
+      var name = document.createElement('div');
+      name.className = 'subj-name';
+      name.innerHTML = g.name + '<div class="subj-sub">' + g.chapters.length + ' 章 · ' + total + ' 题</div>';
+
+      var go = document.createElement('button');
+      go.className = 'go';
+      go.type = 'button';
+      go.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+      go.title = '开始背题';
+      go.onclick = function (e) { e.stopPropagation(); startReciteWith(recitePoolOf(ids)); };
+
+      head.appendChild(chev); head.appendChild(name); head.appendChild(go);
+      li.appendChild(head);
+
+      if (_rOpenGroup === gi) {
+        var ul = document.createElement('ul');
+        ul.className = 'chap-list';
+        g.chapters.forEach(function (c) {
+          var n = recitePoolOf([c.id]).length;
+          var row = document.createElement('li');
+          row.className = 'chap-item';
+          row.innerHTML = '<span>' + c.name + '</span><span class="chap-n">' + n + ' 题</span>' +
+            '<span class="chap-go"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>';
+          row.onclick = function () { startReciteWith(recitePoolOf([c.id])); };
+          ul.appendChild(row);
+        });
+        li.appendChild(ul);
+      }
+      host.appendChild(li);
+    });
+    var chk = document.getElementById('rOrigChk');
+    if (chk) chk.checked = !!rOrigOnly;
+    var rs = document.getElementById('reciteSummary');
+    if (rs) rs.textContent = (rCount || 5) + ' 题 · ' + (rType === 'all' ? '全部题型' : rType);
+  }
+  window.renderReciteSubjects = renderReciteSubjects;
+  setTimeout(renderReciteSubjects, 260);
   function startRandomPick() {
     var pool = BANK.questions.filter(function (q) {
       if (origOnly && !q.isOriginal) return false;
@@ -2606,7 +2720,7 @@ window.startRandomPick = startRandomPick;
   if (origRenderBank) {
     window.renderBank = function () {
       var r = origRenderBank.apply(null, arguments);
-      try { renderSubjects(); } catch (e) {}
+      try { renderSubjects(); renderReciteSubjects(); } catch (e) {}
       if (MODEL.status === 'ready') { refreshVecStatus(); setTimeout(precomputePoints, 400); } else { vecBar('wait'); }
       return r;
     };
