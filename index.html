@@ -801,6 +801,25 @@
   .app{overflow-x:clip !important}
   html,body{overflow-x:clip !important;max-width:100vw}
   .qtext,#rAnswerBox,.std,.bubble{max-width:100% !important;word-break:break-word !important;overflow-wrap:anywhere !important}
+/* 手机端：内容通栏到屏幕两边，不留侧边灰缝 */
+  @media (max-width:767px){
+    body{padding:0 !important;background:#fff !important}
+    .app{background:#fff !important}
+    .view,.view.active{padding:0 !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;margin:0 !important}
+    #quizScreen,#reciteScreen,#setupScreen,#reciteSetup{padding-left:0 !important;padding-right:0 !important;border:0 !important}
+    .hero{padding:14px 16px 10px !important}
+    .qs-bar{padding:10px 16px !important}
+    .qmeta{padding:0 16px !important}
+    .qtext{padding:0 16px !important}
+    #quizScreen > .block, #quizScreen > div:not(.qmeta):not(.qtext):not(.composer){padding-left:16px;padding-right:16px}
+    .bank-left,.bank-editor{padding:0 !important}
+  }
+/* 答题/背题顶部：标题条 + 题号计时 */
+  #quizScreen .qnum{display:inline-flex !important}
+  #quizTimer{display:inline-flex !important;margin-left:auto}
+  .sess-head{position:sticky;top:0;z-index:5;background:#F7F7F7;
+    padding:12px 16px;font-size:16px;font-weight:600;color:#191919;
+    border-bottom:0.5px solid #E5E5E5}
 </style>
 </head>
 <body>
@@ -934,6 +953,7 @@
 
     <!-- 答题页 -->
     <div id="quizScreen" style="display:none">
+      <div class="sess-head">答题</div>
       <div class="qmeta">
         <div class="left">
           <span class="qnum">第 <strong id="curIdx">1</strong> / <span id="totIdx">5</span> 题</span>
@@ -1057,6 +1077,7 @@
 
     <!-- 背题页 -->
     <div id="reciteScreen" style="display:none">
+      <div class="sess-head">背题</div>
       <div class="qmeta">
         <div class="left">
           <span class="qnum">第 <strong id="rCurIdx">1</strong> / <span id="rTotIdx">5</span> 题</span>
@@ -1161,7 +1182,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v165 · 2026-11-28</span>
+      <span id="verText">v168 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -3425,6 +3446,22 @@ window.startRandomPick = startRandomPick;
   if (typeof _origRenderRecite === 'function') {
     window.renderRecite = function(){ _origRenderRecite.apply(null, arguments); renderReciteList(); };
   }
+
+/* 键盘弹出后：内容区若不满一屏，回到顶部，避免只剩输入框 */
+  function fixScrollAfterKeyboard(){
+    setTimeout(function(){
+      var app = document.querySelector('.app');
+      if (!app) return;
+      if (app.scrollHeight <= app.clientHeight + 2) app.scrollTop = 0;
+    }, 60);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fixScrollAfterKeyboard);
+  }
+  document.addEventListener('focusin', function(e){
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) fixScrollAfterKeyboard();
+  });
+  document.addEventListener('focusout', fixScrollAfterKeyboard);
 
   var origRenderBank = window.renderBank;
   if (origRenderBank) {
