@@ -96,7 +96,7 @@
   .chip-block{margin-bottom:12px}
   .chip-label{font-size:12px;color:var(--muted);margin-bottom:7px}
   .chip-label b{color:var(--primary-dark);font-size:14px;margin:0 2px}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;scroll-behavior:smooth}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;scroll-behavior:auto}
   @media (min-width:820px){ .chips{flex-wrap:wrap;overflow:visible} }
   .chips::-webkit-scrollbar{display:none}
   .chip-btn{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--text);white-space:nowrap;cursor:pointer;font-family:inherit;transition:.15s}
@@ -449,12 +449,12 @@
     .topcard{height:40px;margin:0 0 14px}
   }
 /* 关闭滚动锚定：内容异步变高时页面不会自己跳 */
-  html,body{overflow-anchor:none}
+  html,body{overflow-anchor:none;overscroll-behavior:none}
 /* 手机端：页面本身不滚动，内容区在可用高度内自适应；超出才滚动 */
   @media (max-width:767px){
     html,body{height:100vh;height:100dvh;overflow:hidden}
     body{display:flex;flex-direction:column}
-    .app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;display:flex;flex-direction:column}
+    .app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:none;width:100%;display:flex;flex-direction:column}
     /* 内容短时撑满可视区，内容长时按实际高度增长，保证最后一个元素能滚到 */
     /* 用 flex-grow 填满剩余空间，内容更高时按内容高度增长（不产生多余滚动） */
     .view.active{flex:1 0 auto;min-height:0;padding-bottom:8px}
@@ -837,7 +837,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v134 · 2026-11-28</span>
+      <span id="verText">v135 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
