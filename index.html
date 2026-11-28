@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#2f7d63">
+<meta name="theme-color" content="#F7F1E1">
 <meta name="description" content="632 食品加工与营养 / 837 食品化学 答题背题题库，离线可用">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,11 +14,11 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{
-    /* 护眼豆绿：低饱和暖绿底，白不是主色，长时间看不刺眼 */
-    --primary:#2f7d63;--primary-dark:#1f6b52;--primary-light:#5aa98c;
-    --success:#2f9e6d;--danger:#d9534f;--warning:#c98a2b;
-    --bg:linear-gradient(170deg,#E7F0E4 0%,#E3EDE6 50%,#DCE9E3 100%);
-    --card:#F4F9F1;--surface:#FBFDF8;--text:#1d2a24;--muted:#5f7169;--border:#d3e2d5;--bg-soft:#EAF2E7;
+    /* 暖纸 + 原紫（单一来源） */
+    --primary:#6366f1;--primary-dark:#4f46e5;--primary-light:#818cf8;
+    --success:#4F7961;--danger:#A85A52;--warning:#a97d24;
+    --bg:linear-gradient(165deg,#F2EEE7 0%,#EFEAE2 55%,#EBE5DB 100%);
+    --card:#F9F6F0;--surface:#FFFDF9;--text:#1e293b;--muted:#6b6256;--border:#e3dbcd;--bg-soft:#F4F0E8;
   }
   body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);min-height:100vh;color:var(--text);padding:0 12px 0;line-height:1.5;-webkit-text-size-adjust:100%}
   html{height:100%;overflow-y:auto;overscroll-behavior-y:none;touch-action:manipulation}
@@ -267,11 +267,12 @@
   .composer textarea:focus{outline:none;border-color:var(--primary)}
   .send-btn{flex:0 0 auto;height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--primary);color:#fff;font-size:15px;font-weight:600}
   /* 已发送答案：右侧聊天气泡 */
-  .bubble-wrap{display:none;flex-direction:column;align-items:flex-end;gap:5px;margin:16px 0 4px}
-  .bubble-cap{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.4px;margin-right:8px}
-  .bubble{background:linear-gradient(135deg,#6d6ff3 0%,#7c5cf5 100%);color:#fff;padding:13px 17px;border-radius:18px 18px 5px 18px;font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:break-word;max-width:92%;box-shadow:0 10px 24px -12px rgba(99,102,241,.75)}
+  /* 你的答案：答案卡片（不是聊天气泡），长文本更好读 */
+  .bubble-wrap{display:none;flex-direction:column;align-items:stretch;gap:6px;margin:16px 0 6px}
+  .bubble-cap{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.6px}
+  .bubble{background:var(--bg-soft);color:var(--text);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:4px 10px 10px 4px;padding:12px 14px;font-size:14px;line-height:1.85;white-space:pre-wrap;word-break:break-word;box-shadow:none;max-height:280px;overflow:auto}
   /* 判读后：下一题固定在底部（电脑端居中） */
-  #nextBtn{position:fixed;left:50%;transform:translateX(-50%);width:min(740px,calc(100% - 32px));bottom:20px;height:48px;border-radius:14px;justify-content:center;box-shadow:0 10px 26px -10px rgba(99,102,241,.75);z-index:96;background:linear-gradient(135deg,#6d6ff3,#7c5cf5);border:0;color:#fff;font-weight:700}
+  #nextBtn{position:fixed;left:50%;transform:translateX(-50%);width:min(740px,calc(100% - 32px));bottom:20px;height:48px;border-radius:14px;justify-content:center;box-shadow:0 10px 26px -10px rgba(99,102,241,.75);z-index:96;background:linear-gradient(135deg,#6366f1,#4f46e5);border:0;color:#fff;font-weight:700}
   #nextBtn:hover{filter:brightness(1.04)}
   body.judged #quizScreen{padding-bottom:80px}
   /* 手机端：隐藏顶部 tabs，显示底部 tabbar */
@@ -336,12 +337,12 @@
   .topbar{border-radius:20px;border:1px solid rgba(255,255,255,.75);box-shadow:0 12px 30px -20px rgba(48,40,28,.55)}
   .view{border-radius:22px;box-shadow:0 24px 50px -32px rgba(48,40,28,.45)}
   .btn{border-radius:13px;letter-spacing:.2px}
-  .btn-primary{background:linear-gradient(135deg,#6d6ff3,#7c5cf5);box-shadow:0 10px 24px -14px rgba(99,102,241,.95)}
+  .btn-primary{background:linear-gradient(135deg,#6366f1,#4f46e5);box-shadow:0 10px 24px -14px rgba(99,102,241,.95)}
   .btn-primary:hover{box-shadow:0 14px 28px -14px rgba(99,102,241,1)}
   .btn-ghost{background:var(--surface);border:1.5px solid var(--border);color:var(--text)}
   .btn-ghost:hover{border-color:var(--primary-light);color:var(--primary-dark)}
   .btn-danger{background:rgba(239,68,68,.07);color:#b91c1c;border:1.5px solid rgba(239,68,68,.22)}
-  .tab.active{background:linear-gradient(135deg,#6d6ff3,#7c5cf5);color:#fff;box-shadow:0 8px 18px -12px rgba(99,102,241,.95)}
+  .tab.active{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;box-shadow:0 8px 18px -12px rgba(99,102,241,.95)}
   .tabbar-item.active{background:rgba(99,102,241,.12);color:var(--primary-dark)}
   .pick-pill,.fpill{border-radius:12px}
   .pick-pill:hover,.fpill:hover{background:#fff}
@@ -349,7 +350,52 @@
   .hero h1{letter-spacing:-.4px}
   .block-body{border-radius:12px}
   .qlist>div,.qcard{border-radius:14px}
-  #avgRate,#bestRate,#worstRate{background:linear-gradient(135deg,#6d6ff3,#7c5cf5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  #avgRate,#bestRate,#worstRate{background:linear-gradient(135deg,#6366f1,#4f46e5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+/* ===== 暖纸 + 柔紫：温润底、单主色、克制动效 ===== */
+  :root{
+    --primary:#6366f1;--primary-dark:#4f46e5;--primary-light:#818cf8;
+    --success:#4F7961;--danger:#A85A52;--warning:#a97d24;
+    --bg:linear-gradient(165deg,#F2EEE7 0%,#EFEAE2 55%,#EBE5DB 100%);
+    --card:#F9F6F0;--surface:#FFFDF9;--text:#1e293b;--muted:#6b6256;--border:#e3dbcd;--bg-soft:#F4F0E8;
+  }
+  body{color:var(--text)}
+  .topbar{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 6px 20px -18px rgba(70,55,20,.55)}
+  .view{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 28px -24px rgba(70,55,20,.55)}
+  .btn{border-radius:10px;font-weight:600}
+  .btn-primary{background:var(--primary);color:#fff;box-shadow:0 6px 16px -14px rgba(99,102,241,.9)}
+  .btn-primary:hover{background:var(--primary-dark);filter:none;transform:none}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  .btn-ghost:hover{border-color:var(--primary-light);background:rgba(99,102,241,.05)}
+  .btn-danger{background:transparent;border-color:#e3d2cc;color:var(--danger)}
+  .tab{background:transparent;color:var(--muted)}
+  .tab.active{background:rgba(99,102,241,.13);color:var(--primary-dark);box-shadow:none}
+  .tab.active .ic{color:var(--primary-dark)}
+  .subj-item{border-radius:14px;border-color:var(--border);background:var(--card)}
+  .subj-item:hover{border-color:var(--primary-light);background:#FFFDFA;box-shadow:0 8px 20px -20px rgba(70,55,20,.6)}
+  .go{border-radius:10px;border-color:var(--border);color:var(--primary-dark)}
+  .go:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .chip-btn{border-radius:8px;background:transparent}
+  .chip-btn.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  .chap-item{border-radius:8px}
+  .chap-item:hover{background:rgba(99,102,241,.07)}
+  .badge{background:rgba(99,102,241,.11);color:var(--primary-dark)}
+  .qs-modal{border-radius:14px}
+  .hero h1{background:none;-webkit-text-fill-color:currentColor;color:var(--primary-dark)}
+  .hero .emoji{color:var(--primary)}
+  .btn,.tab,.chip-btn,.subj-item,.go,.chap-item{transition:background .15s,color .15s,border-color .15s}/* ===== 统一三块答案区（你的答案 / 判分 / 标准答案） ===== */
+  .bubble,
+  #verdict .vbar,
+  .block-body.std,
+  .block-body.usr{
+    background:var(--bg-soft) !important;
+    border:1px solid var(--border) !important;
+    border-left:3px solid var(--primary) !important;
+    border-radius:4px 10px 10px 4px !important;
+    box-shadow:none !important;
+  }
+  #verdict .vbar{padding:12px 14px !important}
+  .block-body.std{background:var(--bg-soft) !important}
+  .bubble-cap,.block-label{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -693,7 +739,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v80 · 2026-11-28</span>
+      <span id="verText">v88 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
