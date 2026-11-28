@@ -454,20 +454,24 @@
   @media (max-width:767px){
     html,body{height:100vh;height:100dvh;overflow:hidden}
     body{display:flex;flex-direction:column}
-    .app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;display:flex;flex-direction:column}
-    .view.active{flex:1 1 auto;min-height:0}
+    .app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;display:flex;flex-direction:column;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+    /* 内容短时撑满可视区，内容长时按实际高度增长，保证最后一个元素能滚到 */
+    .view.active{flex:0 0 auto;min-height:100%}
     .topcard{position:sticky;top:0;z-index:6}
   }
 /* 章节展开：先慢后快再急停 + 逐条浮现 */
   @keyframes chapItemIn{
-    0%{opacity:0;transform:scale(.82);filter:blur(3px)}
-    60%{opacity:1;filter:blur(0)}
-    100%{opacity:1;transform:scale(1);filter:blur(0)}
+    0%{opacity:0;transform:scale(.30)}
+    20%{opacity:.28;transform:scale(.50)}
+    45%{opacity:.62;transform:scale(.70)}
+    70%{opacity:.86;transform:scale(.84)}
+    100%{opacity:1;transform:scale(1)}
   }
   .chap-item{
     opacity:0;
     transform-origin:center top;
-    animation:chapItemIn .42s cubic-bezier(.2,.8,.25,1) forwards;
+    animation:chapItemIn .28s linear(0, .08 20%, .34 45%, .74 70%, .94 85%, 1) forwards;
+    will-change:opacity,transform;
   }
   
   .chap-list{animation:none}
@@ -818,7 +822,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v122 · 2026-11-28</span>
+      <span id="verText">v126 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2687,11 +2691,11 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
         });
         li.appendChild(ul);
         if (_animate) {
-          ul.style.height = '0px'; ul.style.overflow = 'hidden';
+          ul.style.height = '0px'; ul.style.overflow = 'hidden'; ul.style.willChange = 'height';
           requestAnimationFrame(function () {
-            ul.style.transition = 'height .38s cubic-bezier(.62,0,.78,.18)';
+              ul.style.transition = 'height .28s linear(0, .08 20%, .34 45%, .74 70%, .94 85%, 1)';
             ul.style.height = ul.scrollHeight + 'px';
-            setTimeout(function () { ul.style.height = ''; ul.style.overflow = ''; ul.style.transition = ''; }, 420);
+            setTimeout(function () { ul.style.height=''; ul.style.overflow=''; ul.style.transition=''; ul.style.willChange=''; }, 320);
           });
           _animNext = false;
         }
