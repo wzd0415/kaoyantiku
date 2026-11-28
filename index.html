@@ -277,7 +277,7 @@
   body.judged #quizScreen{padding-bottom:80px}
   /* 手机端：隐藏顶部 tabs，显示底部 tabbar */
   @media(max-width:767px){
-    .topbar .tabs{display:none}
+    .topnav{display:none}
     .tabbar{display:block}
     body{padding:0 12px calc(96px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column} /* 底部留足 tabbar + 安全区 */
     /* 用弹性布局把卡片撑满剩余空间：内容不足一屏时不产生滚动，页面保持固定 */
@@ -359,8 +359,8 @@
     --card:#F9F6F0;--surface:#FFFDF9;--text:#1e293b;--muted:#6b6256;--border:#e3dbcd;--bg-soft:#F4F0E8;
   }
   body{color:var(--text)}
-  .topnav{display:flex;justify-content:center;padding:10px 0 4px}
-  .topnav .tabs{background:transparent;border:0;padding:0;gap:4px}
+  .topnav{display:flex;justify-content:center;padding:12px 0 8px}
+  .topnav .tabs{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:4px;gap:4px;box-shadow:0 8px 22px -20px rgba(70,55,20,.6)}
   .view{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 28px -24px rgba(70,55,20,.55)}
   .btn{border-radius:10px;font-weight:600}
   .btn-primary{background:var(--primary);color:#fff;box-shadow:0 6px 16px -14px rgba(99,102,241,.9)}
@@ -397,6 +397,37 @@
   #verdict .vbar{padding:12px 14px !important}
   .block-body.std{background:var(--bg-soft) !important}
   .bubble-cap,.block-label{color:var(--muted)}
+/* ===== 设计令牌：一套间距 / 字号 / 字重 / 灰度 / 圆角 ===== */
+  :root{
+    --sp1:4px;--sp2:8px;--sp3:16px;--sp4:24px;
+    --fs-xl:20px;--fs-lg:16px;--fs-md:14px;--fs-sm:13px;--fs-xs:11px;
+    --ink-1:#1f2430;--ink-2:#6b6256;--ink-3:#9a9186;
+    --r-card:14px;--r-ctl:8px;
+    --fw-bold:700;--fw-mid:500;--fw-norm:400;
+  }
+  body{color:var(--ink-1);font-size:var(--fs-md);line-height:1.7}
+  .view{padding:var(--sp4) var(--sp3);border-radius:var(--r-card)}
+  /* 页头统一左对齐：图标 + 标题同一条轴 */
+  .hero{display:flex;align-items:center;gap:var(--sp3);text-align:left;padding:0 0 var(--sp4);margin:0}
+  .hero .emoji{width:28px;height:28px;display:grid;place-items:center;margin:0;flex:none}
+  .hero .emoji svg{width:28px;height:28px}
+  .hero h1{font-size:var(--fs-xl);font-weight:var(--fw-bold);margin:0;line-height:1.3;letter-spacing:0}
+  .hero p{font-size:var(--fs-sm);color:var(--ink-2);margin:2px 0 0}
+  /* 小标签统一 */
+  .chip-label,.field label,.block-label,.bubble-cap{font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--ink-2);letter-spacing:.04em}
+  .qtext{font-size:17px;font-weight:var(--fw-bold);line-height:1.75;margin:var(--sp3) 0}
+  /* 控件圆角与字号 */
+  .btn{border-radius:var(--r-ctl)}
+  .chip-btn{border-radius:var(--r-ctl);font-size:var(--fs-sm)}
+  .subj-item{border-radius:var(--r-card)}
+  .badge{font-size:var(--fs-xs);font-weight:var(--fw-mid)}
+  /* 列表内边距 */
+  .subj-head{padding:var(--sp3);gap:var(--sp2)}
+  .chap-item{padding:12px var(--sp3)}
+  .qmeta{margin-bottom:var(--sp2)}
+  .topnav{padding:var(--sp3) 0 var(--sp2)}
+  /* 备注类文字 */
+  .subj-sub,.chap-n,.qs-sum,.small,.tiny{color:var(--ink-3)}
 </style>
 </head>
 <body>
@@ -737,7 +768,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v93 · 2026-11-28</span>
+      <span id="verText">v96 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
