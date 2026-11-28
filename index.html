@@ -826,6 +826,14 @@
     body.kb-open .tabbar{display:none !important}
     body.kb-open .composer{position:static !important;bottom:auto !important}
   }
+/* 手机端：进入答题（in-session）后，底部导航隐藏，只留输入框 */
+  @media (max-width:767px){
+    body.in-session .tabbar,
+    body.quizzing .tabbar,
+    body.reciting .tabbar{display:none !important}
+    body.in-session .composer{display:flex !important;position:static !important;bottom:auto !important;
+      width:100% !important;margin:0 !important;border-top:0.5px solid #E0E0E0 !important}
+  }
 </style>
 </head>
 <body>
@@ -1188,7 +1196,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v169 · 2026-11-28</span>
+      <span id="verText">v170 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
