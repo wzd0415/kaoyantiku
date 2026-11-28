@@ -623,7 +623,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v64 · 2026-11-28</span>
+      <span id="verText">v66 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2100,7 +2100,7 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
     else {
       /* 一点结构都没有时，退一步按句号猜分点：3 句以上才切，避免把一句话切成碎片 */
       var sents = t.split(/[。！？!?]+/).map(function (s) { return s.trim(); })
-        .filter(function (s) { return s.replace(/\s/g, '').length >= 8; });
+        .filter(function (s) { return s.replace(/\s/g, '').length >= 6; });
       parts = sents.length >= 3 ? sents : [t];
     }
     parts = parts.map(function (s) { return s.trim(); })
@@ -2197,7 +2197,7 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
       });
     });
     VEC.done = 0; VEC.total = tasks.length;
-    if (!tasks.length) { VEC.running = false; vecBar('idle', 0, 0); return; }
+    if (!tasks.length) { VEC.running = false; refreshVecStatus(); return; }
     vecBar('run', 0, tasks.length);
     for (var i = 0; i < tasks.length; i++) {
       try {
@@ -2252,7 +2252,7 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
        单要点题没有"命中率"可言（命中即 1），改用语义+字面各半，避免"沾边就 65 分" */
     var base = n > 1
       ? 100 * (0.35 * hitRate + 0.30 * semNorm + 0.35 * litAvg)
-      : 100 * (0.45 * semNorm + 0.55 * litAvg);
+      : 100 * (0.40 * semNorm + 0.60 * litAvg);
 
     var hard = hardSignals(std, user);
     var terms = requiredTerms(std, user);
