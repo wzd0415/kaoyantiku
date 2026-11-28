@@ -279,7 +279,7 @@
   @media(max-width:767px){
     .topnav{display:none}
     .tabbar{display:block}
-    body{padding:calc(env(safe-area-inset-top) + 2px) 12px calc(96px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column} /* 底部留足 tabbar + 安全区 */
+    body{padding:0 12px calc(96px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column} /* 底部留足 tabbar + 安全区 */
     /* 用弹性布局把卡片撑满剩余空间：内容不足一屏时不产生滚动，页面保持固定 */
     .app{flex:1 1 auto;display:flex;flex-direction:column;width:100%}
     .view.active{flex:1 1 auto}
@@ -433,6 +433,14 @@
     .topnav{display:none !important}
     .tab{white-space:nowrap}
   }
+/* 顶部状态行：高度贴合水滴/状态栏 */
+  .status-row{display:none}
+  @media (max-width:767px){
+    .status-row{display:flex;align-items:center;justify-content:space-between;
+      height:calc(env(safe-area-inset-top) + 24px);
+      padding:0 16px;font-size:13px;font-weight:600;color:var(--ink-1);
+      font-variant-numeric:tabular-nums}
+  }
 </style>
 </head>
 <body>
@@ -473,7 +481,10 @@
 </svg>
 
 <div class="app">
-  <div class="topnav">
+  <div class="status-row" id="statusRow">
+    <span id="clockTime">--:--</span>
+    <span id="batLevel">🔋 --%</span>
+  </div>  <div class="topnav">
     <div class="tabs">
       <button class="tab active" data-view="quiz" onclick="switchView('quiz')"><span class="ic"><svg><use href="#icon-quiz"/></svg></span>答题</button>
       <button class="tab" data-view="recite" onclick="switchView('recite')"><span class="ic"><svg><use href="#icon-recite"/></svg></span>背题</button>
@@ -773,7 +784,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v104 · 2026-11-28</span>
+      <span id="verText">v105 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2791,6 +2802,23 @@ window.startRandomPick = startRandomPick;
   };
 
   setTimeout(renderSubjects, 200);
+/* 顶部状态行：时间 + 电量 */
+  function tickClock(){
+    var el=document.getElementById('clockTime'); if(!el) return;
+    var d=new Date();
+    el.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  }
+  tickClock(); setInterval(tickClock, 20000);
+  if(navigator.getBattery){
+    navigator.getBattery().then(function(b){
+      function up(){
+        var el=document.getElementById('batLevel'); if(!el) return;
+        var p=Math.round(b.level*100);
+        el.textContent=(p<=20?'🪫 ':'🔋 ')+p+'%';
+      }
+      up(); b.addEventListener('levelchange', up);
+    }).catch(function(){});
+  }
   var origRenderBank = window.renderBank;
   if (origRenderBank) {
     window.renderBank = function () {
