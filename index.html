@@ -494,6 +494,10 @@
   @media (prefers-reduced-motion: reduce){
     .chap-item{animation:none;opacity:1}
   }
+/* 隐藏滚动条（仍可滚动） */
+  .app,html,body,body *{scrollbar-width:none;-ms-overflow-style:none}
+  .app::-webkit-scrollbar,html::-webkit-scrollbar,body::-webkit-scrollbar,
+  body *::-webkit-scrollbar{width:0;height:0;display:none}
 </style>
 </head>
 <body>
@@ -838,7 +842,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v136 · 2026-11-28</span>
+      <span id="verText">v137 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
