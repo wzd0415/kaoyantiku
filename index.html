@@ -444,6 +444,12 @@
   .topcard #topLeft,.topcard #topRight{white-space:nowrap}
   /* 答题卡里原来的题号与计时器隐藏（信息已移到顶部条） */
   #quizScreen .qnum,#quizTimer{display:none !important}
+/* PC 端顶部条独立尺寸（安全区为 0，需要固定高度） */
+  @media (min-width:768px){
+    .topcard{height:40px;margin:0 0 14px}
+  }
+/* 关闭滚动锚定：内容异步变高时页面不会自己跳 */
+  html,body{overflow-anchor:none}
 </style>
 </head>
 <body>
@@ -788,7 +794,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v114 · 2026-11-28</span>
+      <span id="verText">v117 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2814,6 +2820,9 @@ window.startRandomPick = startRandomPick;
       up(); b.addEventListener('levelchange', up);
     }).catch(function(){});
   }
+/* 禁用滚动位置恢复与滚动锚定，避免刷新后错位 */
+  try{ if('scrollRestoration' in history) history.scrollRestoration = 'manual'; }catch(e){}
+  window.addEventListener('pageshow', function(e){ if(e.persisted){ try{ window.scrollTo(0,0); }catch(err){} } });
 /* 回到顶部：刷新恢复滚动位置时强制归零 */
   function toTop(){
     try{
@@ -2827,6 +2836,20 @@ window.startRandomPick = startRandomPick;
   var _origSwitch = window.switchView;
   if(typeof _origSwitch === 'function'){
     window.switchView = function(v){ _origSwitch(v); setTimeout(toTop,0); };
+  }
+/* 退出答题/背题后自动收起已展开的科目 */
+  function collapseAll(){
+    _openGroup = -1; _rOpenGroup = -1;
+    try{ renderSubjects(); }catch(e){}
+    try{ renderReciteSubjects(); }catch(e){}
+  }
+  var _origResetSetup = window.resetToSetup;
+  if(typeof _origResetSetup === 'function'){
+    window.resetToSetup = function(){ if(_origResetSetup) _origResetSetup.apply(null, arguments); setTimeout(collapseAll, 0); };
+  }
+  var _origQuitRecite = window.quitRecite;
+  if(typeof _origQuitRecite === 'function'){
+    window.quitRecite = function(){ if(_origQuitRecite) _origQuitRecite.apply(null, arguments); setTimeout(collapseAll, 0); };
   }
   function topTick(){
     var L=document.getElementById('topLeft'), R=document.getElementById('topRight');
