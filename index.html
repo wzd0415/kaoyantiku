@@ -454,9 +454,10 @@
   @media (max-width:767px){
     html,body{height:100vh;height:100dvh;overflow:hidden}
     body{display:flex;flex-direction:column}
-    .app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;display:flex;flex-direction:column;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+    .app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;display:flex;flex-direction:column}
     /* 内容短时撑满可视区，内容长时按实际高度增长，保证最后一个元素能滚到 */
-    .view.active{flex:0 0 auto;min-height:100%}
+    /* 用 flex-grow 填满剩余空间，内容更高时按内容高度增长（不产生多余滚动） */
+    .view.active{flex:1 0 auto;min-height:0;padding-bottom:8px}
     .topcard{position:sticky;top:0;z-index:6}
   }
 /* 章节展开：先慢后快再急停 + 逐条浮现 */
@@ -472,13 +473,19 @@
   .chap-item .chap-name i{
     display:inline-block;font-style:normal;opacity:0;
     transform-origin:50% 55%;
-    animation:chIn .28s linear(0, .08 20%, .34 45%, .74 70%, .94 85%, 1) forwards;
+    animation:chIn .30s linear(0, .004 10%, .02 20%, .06 30%, .16 40%, .34 50%, .60 60%, .82 70%, .94 80%, .99 90%, 1) forwards;
   }
   @keyframes chIn{
-    0%{opacity:0;transform:scale(.30)}
-    20%{opacity:.12;transform:scale(.52)}
-    45%{opacity:.34;transform:scale(.74)}
-    70%{opacity:.55;transform:scale(.90)}
+    0%{opacity:0;transform:scale(.60)}
+    10%{opacity:.08;transform:scale(.624)}
+    20%{opacity:.14;transform:scale(.672)}
+    30%{opacity:.20;transform:scale(.744)}
+    40%{opacity:.26;transform:scale(.832)}
+    50%{opacity:.33;transform:scale(.904)}
+    60%{opacity:.39;transform:scale(.952)}
+    70%{opacity:.45;transform:scale(.980)}
+    80%{opacity:.50;transform:scale(.992)}
+    90%{opacity:.55;transform:scale(.998)}
     100%{opacity:1;transform:scale(1)}
   }
   
@@ -830,7 +837,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v129 · 2026-11-28</span>
+      <span id="verText">v134 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2580,6 +2587,30 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
   setTimeout(function () { loadModel(1, hadModel); }, 400);
   setTimeout(loadPack, 300);
   /* ---------- 答题页：科目列表 + 答题设置 ---------- */
+  var EASE10 = 'linear(0, .004 10%, .02 20%, .06 30%, .16 40%, .34 50%, .60 60%, .82 70%, .94 80%, .99 90%, 1)';
+  /* 内容变少后收回滚动：若已不满一屏则回到顶部 */
+  function normalizeScroll(){
+    var app = document.querySelector('.app');
+    if (!app) return;
+    if (app.scrollHeight <= app.clientHeight + 1) { app.scrollTop = 0; return; }
+    var maxTop = app.scrollHeight - app.clientHeight;
+    if (app.scrollTop > maxTop) app.scrollTop = maxTop;
+  }
+
+  function collapseList(ul, done){
+    if (!ul) { done(); return; }
+    ul.style.height = ul.scrollHeight + 'px';
+    ul.style.overflow = 'hidden';
+    ul.style.willChange = 'height';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        ul.style.transition = 'height .30s ' + EASE10;
+        ul.style.height = '0px';
+      });
+    });
+    setTimeout(function(){ ul.style.willChange = ''; done(); }, 300);
+  }
+
   function chapChars(name){
     var s = String(name || ''), out = '';
     for (var i = 0; i < s.length; i++) {
@@ -2670,9 +2701,11 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
       chev.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
       chev.onclick = function (e) {
         e.stopPropagation();
-        _openGroup = (_openGroup === gi ? -1 : gi);
-        _animNext = _openGroup !== -1;
-        renderSubjects();
+        if (_openGroup === gi) {
+          collapseList(li.querySelector('.chap-list'), function(){ _openGroup = -1; renderSubjects(); setTimeout(normalizeScroll, 30); });
+          return;
+        }
+        _openGroup = gi; _animNext = true; renderSubjects();
       };
 
       var name = document.createElement('div');
@@ -2709,7 +2742,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
         if (_animate) {
           ul.style.height = '0px'; ul.style.overflow = 'hidden'; ul.style.willChange = 'height';
           requestAnimationFrame(function () {
-              ul.style.transition = 'height .28s linear(0, .08 20%, .34 45%, .74 70%, .94 85%, 1)';
+              ul.style.transition = 'height .30s linear(0, .004 10%, .02 20%, .06 30%, .16 40%, .34 50%, .60 60%, .82 70%, .94 80%, .99 90%, 1)';
             ul.style.height = ul.scrollHeight + 'px';
             setTimeout(function () { ul.style.height=''; ul.style.overflow=''; ul.style.transition=''; ul.style.willChange=''; }, 320);
           });
@@ -2810,7 +2843,15 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
       chev.className = 'chev' + (_rOpenGroup === gi ? ' open' : '');
       chev.type = 'button';
       chev.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-      chev.onclick = function (e) { e.stopPropagation(); _rOpenGroup = (_rOpenGroup === gi ? -1 : gi); renderReciteSubjects(); };
+      chev.onclick = function (e) {
+        e.stopPropagation();
+        if (_rOpenGroup === gi) {
+          var curUl2 = li.querySelector('.chap-list');
+          collapseList(curUl2, function(){ _rOpenGroup = -1; renderReciteSubjects(); setTimeout(normalizeScroll, 30); });
+          return;
+        }
+        _rOpenGroup = gi; renderReciteSubjects();
+      };
 
       var name = document.createElement('div');
       name.className = 'subj-name';
@@ -2848,7 +2889,8 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
     var rs = document.getElementById('reciteSummary');
     if (rs) rs.textContent = (rCount || 5) + ' 题 · ' + (rType === 'all' ? '全部题型' : rType);
   }
-  window.renderReciteSubjects = renderReciteSubjects;
+  var _origRenderRecite = renderReciteSubjects;
+  window.renderReciteSubjects = function(){ _origRenderRecite.apply(null, arguments); normalizeScroll(); };
   setTimeout(renderReciteSubjects, 260);
   function startRandomPick() {
     var pool = BANK.questions.filter(function (q) {
@@ -2859,7 +2901,8 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
     startQuizWith(pool);
   }
 window.startRandomPick = startRandomPick;
-  window.renderSubjects = renderSubjects;
+  var _origRenderSubj = window.renderSubjects;
+  window.renderSubjects = function(){ if (_origRenderSubj) _origRenderSubj.apply(null, arguments); normalizeScroll(); };
 
   var _origPractice = window.practiceAgain;
   window.practiceAgain = function () {
