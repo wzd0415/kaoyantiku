@@ -470,8 +470,9 @@
   }
   .chap-item{opacity:1;animation:none}
   /* 每个字以自身中心为原点，从 30% 放大到 100% */
-  .chap-item .chap-name i{
-    display:inline-block;font-style:normal;opacity:0;
+  .chap-item .chap-name i{display:inline-block;font-style:normal;opacity:1}
+  .chap-list.reveal .chap-name i{
+    opacity:0;
     transform-origin:50% 55%;
     animation:chIn .30s linear(0, .004 10%, .02 20%, .06 30%, .16 40%, .34 50%, .60 60%, .82 70%, .94 80%, .99 90%, 1) forwards;
   }
@@ -837,7 +838,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v135 · 2026-11-28</span>
+      <span id="verText">v136 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2588,6 +2589,25 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
   setTimeout(loadPack, 300);
   /* ---------- 答题页：科目列表 + 答题设置 ---------- */
   var EASE10 = 'linear(0, .004 10%, .02 20%, .06 30%, .16 40%, .34 50%, .60 60%, .82 70%, .94 80%, .99 90%, 1)';
+  /* 只对已有列表做高度动画，不重建 DOM */
+  function setListOpen(ul, open, reveal){
+    if (!ul) return;
+    if (open && reveal) { ul.classList.remove('reveal'); void ul.offsetWidth; ul.classList.add('reveal'); }
+    var h = ul.scrollHeight;
+    ul.style.overflow = 'hidden';
+    ul.style.willChange = 'height';
+    if (open) ul.style.height = '0px'; else ul.style.height = h + 'px';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        ul.style.transition = 'height .30s ' + EASE10;
+        ul.style.height = open ? h + 'px' : '0px';
+      });
+    });
+    setTimeout(function(){
+      ul.style.transition = ''; ul.style.willChange = '';
+      if (open) { ul.style.height = ''; ul.style.overflow = ''; }
+    }, 320);
+  }
   /* 内容变少后收回滚动：若已不满一屏则回到顶部 */
   function normalizeScroll(){
     var app = document.querySelector('.app');
@@ -2685,6 +2705,8 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
     if (!host || typeof BANK === 'undefined') return;
     var groups = quizGroups();
     host.innerHTML = '';
+    var ulMap = {};
+
     groups.forEach(function (g, gi) {
       var ids = g.chapters.map(function (c) { return c.id; });
       var total = poolOf(ids).length;
@@ -2699,14 +2721,6 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
       chev.className = 'chev' + (_openGroup === gi ? ' open' : '');
       chev.type = 'button';
       chev.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-      chev.onclick = function (e) {
-        e.stopPropagation();
-        if (_openGroup === gi) {
-          collapseList(li.querySelector('.chap-list'), function(){ _openGroup = -1; renderSubjects(); setTimeout(normalizeScroll, 30); });
-          return;
-        }
-        _openGroup = gi; _animNext = true; renderSubjects();
-      };
 
       var name = document.createElement('div');
       name.className = 'subj-name';
@@ -2717,95 +2731,60 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
       go.type = 'button';
       go.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
       go.title = '开始答题';
-      go.onclick = function (e) {
-        e.stopPropagation();
-        startQuizWith(poolOf(ids));
-      };
+      go.onclick = function (e) { e.stopPropagation(); startQuizWith(poolOf(ids)); };
 
       head.appendChild(chev); head.appendChild(name); head.appendChild(go);
       li.appendChild(head);
 
-      if (_openGroup === gi) {
-        var ul = document.createElement('ul');
-        ul.className = 'chap-list';
-        var _animate = _animNext;
-        g.chapters.forEach(function (c) {
-          var n = poolOf([c.id]).length;
-          var row = document.createElement('li');
-          row.className = 'chap-item';
-          row.innerHTML = '<span class="chap-name">' + chapChars(c.name) + '</span><span class="chap-n">' + n + ' 题</span>' +
-            '<span class="chap-go"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>';
-          row.onclick = function () { startQuizWith(poolOf([c.id])); };
-          ul.appendChild(row);
+      var ul = document.createElement('ul');
+      ul.className = 'chap-list';
+      g.chapters.forEach(function (c) {
+        var n = poolOf([c.id]).length;
+        var row = document.createElement('li');
+        row.className = 'chap-item';
+        row.innerHTML = '<span class="chap-name">' + chapChars(c.name) + '</span>' +
+          '<span class="chap-n">' + n + ' 题</span>' +
+          '<span class="chap-go"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>';
+        row.onclick = function () { startQuizWith(poolOf([c.id])); };
+        ul.appendChild(row);
+      });
+      li.appendChild(ul);
+
+      if (_openGroup === gi) { ul.classList.add('reveal'); }
+      else { ul.style.height = '0px'; ul.style.overflow = 'hidden'; }
+      ulMap[gi] = ul;
+
+      chev.onclick = function (e) {
+        e.stopPropagation();
+        var opening = _openGroup !== gi;
+        Object.keys(ulMap).forEach(function (k) {
+          var ii = Number(k), u = ulMap[k];
+          if (ii === gi) return;
+          if (u.style.height !== '0px') { setListOpen(u, false, false); }
+          var c2 = u.parentNode.querySelector('.chev');
+          if (c2) c2.classList.remove('open');
         });
-        li.appendChild(ul);
-        if (_animate) {
-          ul.style.height = '0px'; ul.style.overflow = 'hidden'; ul.style.willChange = 'height';
-          requestAnimationFrame(function () {
-              ul.style.transition = 'height .30s linear(0, .004 10%, .02 20%, .06 30%, .16 40%, .34 50%, .60 60%, .82 70%, .94 80%, .99 90%, 1)';
-            ul.style.height = ul.scrollHeight + 'px';
-            setTimeout(function () { ul.style.height=''; ul.style.overflow=''; ul.style.transition=''; ul.style.willChange=''; }, 320);
-          });
-          _animNext = false;
+        if (opening) {
+          _openGroup = gi;
+          setListOpen(ul, true, true);
+          chev.classList.add('open');
+        } else {
+          _openGroup = -1;
+          setListOpen(ul, false, false);
+          chev.classList.remove('open');
         }
-      }
+      };
+
       host.appendChild(li);
     });
+
     var chk = document.getElementById('origChk');
     if (chk) chk.checked = !!origOnly;
     var sum = document.getElementById('settingsSummary');
     if (sum) sum.textContent = (selCount || 5) + ' 题 · ' + (selType === 'all' ? '全部题型' : selType);
+    normalizeScroll();
   }
 
-  /* 设置弹窗：quiz / recite 共用，按 target 读写对应状态 */
-  var _qsTarget = 'quiz';
-  function openQuizSettings(target) {
-    _qsTarget = target === 'recite' ? 'recite' : 'quiz';
-    var m = document.getElementById('qsModal'), k = document.getElementById('qsMask');
-    if (k) k.style.display = 'block';
-    if (m) m.style.display = 'block';
-    var cnt = _qsTarget === 'recite' ? rCount : selCount;
-    var typ = _qsTarget === 'recite' ? rType : selType;
-    var rng = document.getElementById('countRange');
-    if (rng) rng.value = cnt || 5;
-    var cv = document.getElementById('countVal');
-    if (cv) cv.textContent = cnt || 5;
-    chipRow(document.getElementById('chipType'),
-      [{ v: 'all', t: '全部' }].concat(['名词解释', '简答题', '论述题'].map(function (x) { return { v: x, t: x }; })),
-      typ, function (v) {
-        if (_qsTarget === 'recite') rType = v; else selType = v;
-        openQuizSettings(_qsTarget); refreshSummaries();
-      });
-  }
-  function closeQuizSettings() {
-    var m = document.getElementById('qsModal'), k = document.getElementById('qsMask');
-    if (k) k.style.display = 'none';
-    if (m) m.style.display = 'none';
-    refreshSummaries();
-  }
-  window.openQuizSettings = openQuizSettings;
-  window.closeQuizSettings = closeQuizSettings;
-
-  document.addEventListener('input', function (e) {
-    if (e.target && e.target.id === 'countRange') {
-      var v = Number(e.target.value) || 5;
-      if (_qsTarget === 'recite') rCount = v; else selCount = v;
-      var cv = document.getElementById('countVal');
-      if (cv) cv.textContent = v;
-      refreshSummaries();
-    }
-  });
-
-  function refreshSummaries() {
-    var qs = document.getElementById('settingsSummary');
-    if (qs) qs.textContent = (selCount || 5) + ' 题 · ' + (selType === 'all' ? '全部题型' : selType);
-    var rs = document.getElementById('reciteSummary');
-    if (rs) rs.textContent = (rCount || 5) + ' 题 · ' + (rType === 'all' ? '全部题型' : rType);
-    if (typeof renderSubjects === 'function') renderSubjects();
-    if (typeof renderReciteSubjects === 'function') renderReciteSubjects();
-  }
-
-  /* 背题页的科目列表 */
   var _rOpenGroup = -1;
   function recitePoolOf(chapterIds) {
     return BANK.questions.filter(function (q) {
@@ -2824,6 +2803,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
     $('rTotIdx').textContent = reciteList.length;
     renderRecite();
   }
+
   function renderReciteSubjects() {
     var host = document.getElementById('rSubjList');
     if (!host || typeof BANK === 'undefined') return;
