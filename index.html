@@ -820,6 +820,12 @@
   .sess-head{position:sticky;top:0;z-index:5;background:#F7F7F7;
     padding:12px 16px;font-size:16px;font-weight:600;color:#191919;
     border-bottom:0.5px solid #E5E5E5}
+/* 键盘弹出：按可视高度收缩页面，输入框贴键盘，导航隐藏 */
+  @media (max-width:767px){
+    body.kb-open{height:calc(100dvh - var(--kb, 0px)) !important;overflow:hidden !important}
+    body.kb-open .tabbar{display:none !important}
+    body.kb-open .composer{position:static !important;bottom:auto !important}
+  }
 </style>
 </head>
 <body>
@@ -1182,7 +1188,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v168 · 2026-11-28</span>
+      <span id="verText">v169 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -3462,6 +3468,27 @@ window.startRandomPick = startRandomPick;
     if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) fixScrollAfterKeyboard();
   });
   document.addEventListener('focusout', fixScrollAfterKeyboard);
+
+/* 键盘高度同步（dvh 不随键盘变化，必须手动收缩） */
+  function syncKeyboard(){
+    var vv = window.visualViewport;
+    if (!vv) return;
+    var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    var open = kb > 120;
+    document.body.classList.toggle('kb-open', open);
+    document.body.classList.toggle('keyboard-open', open);
+    if (open) document.documentElement.style.setProperty('--kb', kb + 'px');
+    else document.documentElement.style.removeProperty('--kb');
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncKeyboard);
+    window.visualViewport.addEventListener('scroll', syncKeyboard);
+  }
+  window.addEventListener('resize', syncKeyboard);
+  document.addEventListener('focusin', function(e){
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) setTimeout(syncKeyboard, 300);
+  });
+  document.addEventListener('focusout', function(){ setTimeout(syncKeyboard, 200); });
 
   var origRenderBank = window.renderBank;
   if (origRenderBank) {
