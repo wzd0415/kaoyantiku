@@ -1,5 +1,5 @@
 // 答题系统 Service Worker —— 离线缓存 + 网络优先更新
-const CACHE = 'kaoyan-quiz-v59';
+const CACHE = 'kaoyan-quiz-v63';
 const CORE = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.map(k => k !== CACHE && caches.delete(k)))
+      Promise.all(keys.map(k => (k !== CACHE && k.indexOf('kaoyan-') === 0) ? caches.delete(k) : null))
     ).then(() => self.clients.claim())
   );
 });

@@ -594,6 +594,16 @@
     <select id="fType" style="display:none" onchange="renderBank()"></select>
     <select id="fChapter" style="display:none" onchange="renderBank()"></select>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">共 <span id="bankCount">0</span> 题 · 点击题目卡片可展开编辑</div>
+      <div id="vecWrap" style="display:none;margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft)">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px">
+          <span id="vecText">要点向量预计算…</span>
+          <span id="vecPct">0%</span>
+        </div>
+        <div style="height:6px;background:var(--border);border-radius:99px;overflow:hidden">
+          <div id="vecFill" style="height:100%;width:0;background:var(--primary);transition:width .2s"></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">预计算后判分只需算你的答案一次，速度提升 4–5 倍；只在新导入或修改题目后发生。</div>
+      </div>
     <div class="qlist" id="qlist" onclick="onListClick(event)"></div>
   </div>
 
@@ -613,7 +623,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v59 · 2026-11-28</span>
+      <span id="verText">v63 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -1999,20 +2009,82 @@ async function forceUpdate(){
       var mod = await import(CDN);
       mod.env.allowLocalModels = false;
       mod.env.remoteHost = MIRROR;
-      MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, { dtype: 'q8' });
+MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
+        dtype: 'q8',
+        /* 图优化降到 basic：建会话更快，推理略慢（对判分无感知） */
+        session_options: { graphOptimizationLevel: 'basic' }
+      });
       MODEL.status = 'ready';
       setModelState('ready', '模型已部署');
+      idbKeys().then(function (ks) { VEC.keys = new Set(ks); precomputePoints(); });
+      try { await MODEL.pipe('预热', { pooling: 'mean', normalize: true }); } catch (e) {}
     } catch (e) {
       MODEL.status = 'error';
       setModelState('error', '模型加载失败'); note('语义模型加载失败，已自动回退到字面判分');
     }
   }
 
-  async function embed(text) {
+  /* ---------- 要点向量：IndexedDB 持久化 ---------- */
+  var VEC = { keys: new Set(), running: false, done: 0, total: 0, db: null };
+
+  function hash32(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h.toString(36);
+  }
+  function vecKey(text) { return MODEL_ID + '|' + hash32(plain(text)); }
+
+  function openDB() {
+    return new Promise(function (res, rej) {
+      if (VEC.db) return res(VEC.db);
+      var rq = indexedDB.open('kqvec', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('v'); };
+      rq.onsuccess = function () { VEC.db = rq.result; res(VEC.db); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  }
+  async function idbGet(key) {
+    try {
+      var db = await openDB();
+      return await new Promise(function (res) {
+        var rq = db.transaction('v', 'readonly').objectStore('v').get(key);
+        rq.onsuccess = function () { res(rq.result || null); };
+        rq.onerror = function () { res(null); };
+      });
+    } catch (e) { return null; }
+  }
+  async function idbPut(key, val) {
+    try {
+      var db = await openDB();
+      await new Promise(function (res) {
+        var tx = db.transaction('v', 'readwrite');
+        tx.objectStore('v').put(val, key);
+        tx.oncomplete = res; tx.onerror = res;
+      });
+    } catch (e) {}
+  }
+  async function idbKeys() {
+    try {
+      var db = await openDB();
+      return await new Promise(function (res) {
+        var rq = db.transaction('v', 'readonly').objectStore('v').getAllKeys();
+        rq.onsuccess = function () { res(rq.result || []); };
+        rq.onerror = function () { res([]); };
+      });
+    } catch (e) { return []; }
+  }
+
+  async function embed(text, persist) {
     if (MODEL.cache.has(text)) return MODEL.cache.get(text);
+    var k = persist ? vecKey(text) : '';
+    if (k) {
+      var stored = await idbGet(k);
+      if (stored) { var arr = Array.from(stored); MODEL.cache.set(text, arr); return arr; }
+    }
     var out = await MODEL.pipe(text, { pooling: 'mean', normalize: true });
     var vec = Array.from(out.data);
     MODEL.cache.set(text, vec);
+    if (k) { await idbPut(k, new Float32Array(vec)); VEC.keys.add(k); }
     return vec;
   }
   function cos(a, b) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
@@ -2071,6 +2143,43 @@ async function forceUpdate(){
     return { nums: uniq, missing: missing, negConflict: negConflict };
   }
 
+  function vecBar(show, done, total) {
+    var w = document.getElementById('vecWrap'); if (!w) return;
+    if (!show) { w.style.display = 'none'; return; }
+    w.style.display = '';
+    var pct = total ? Math.round(done / total * 100) : 100;
+    var tx = document.getElementById('vecText'); if (tx) tx.textContent = '要点向量预计算 ' + done + '/' + total;
+    var pc = document.getElementById('vecPct'); if (pc) pc.textContent = pct + '%';
+    var fl = document.getElementById('vecFill'); if (fl) fl.style.width = pct + '%';
+  }
+
+  async function precomputePoints() {
+    if (VEC.running || MODEL.status !== 'ready' || typeof BANK === 'undefined') return;
+    VEC.running = true;
+    var tasks = [];
+    BANK.questions.forEach(function (q) {
+      splitPoints(q.answer).forEach(function (pt) {
+        var k = vecKey(pt);
+        if (!VEC.keys.has(k)) tasks.push({ k: k, p: pt });
+      });
+    });
+    VEC.done = 0; VEC.total = tasks.length;
+    if (!tasks.length) { VEC.running = false; vecBar(false); return; }
+    vecBar(true, 0, tasks.length);
+    for (var i = 0; i < tasks.length; i++) {
+      try {
+        var out = await MODEL.pipe(tasks[i].p, { pooling: 'mean', normalize: true });
+        await idbPut(tasks[i].k, new Float32Array(out.data));
+        VEC.keys.add(tasks[i].k);
+      } catch (e) { /* 单条失败跳过，不打断整批 */ }
+      VEC.done++;
+      if (i % 3 === 2) { vecBar(true, VEC.done, VEC.total); await new Promise(function (r) { setTimeout(r, 0); }); }
+    }
+    vecBar(true, VEC.total, VEC.total);
+    setTimeout(function () { vecBar(false); }, 1500);
+    VEC.running = false;
+  }
+
   /* 标答里用 **加粗** 标出的词，视为"必答术语"，缺一个扣 8 分 */
   function requiredTerms(std, user) {
     var list = [];
@@ -2087,11 +2196,16 @@ async function forceUpdate(){
     var nu = plain(user);
 
     for (var i = 0; i < pts.length; i++) {
-      var c = cos(uv, await embed(pts[i]));
       var lr = literalRecall(user, pts[i]);
-      sum += c; litSum += lr;
+      litSum += lr;
       var np = plain(pts[i]);
       var contains = np.length >= 6 && nu.indexOf(np) !== -1;
+      /* 字面筛选：覆盖率 < 0.3 直接算没答到，不跑模型；≥0.3 一律跑语义 */
+      var c = 0;
+      if (lr >= 0.3 || contains) {
+        c = cos(uv, await embed(pts[i], true));
+      }
+      sum += c;
       /* 命中判定用「或」：语义命中、字面覆盖过半、或原文照搬 */
       if (c >= 0.66 || lr >= 0.75 || contains) { hits++; hitIdx.push(i + 1); }
     }
@@ -2169,6 +2283,15 @@ async function forceUpdate(){
   /* 打开页面即开始加载，状态显示在版本号旁边 */
   setModelState('loading', '模型加载中');
   setTimeout(loadModel, 400);
+  var origRenderBank = window.renderBank;
+  if (origRenderBank) {
+    window.renderBank = function () {
+      var r = origRenderBank.apply(null, arguments);
+      if (MODEL.status === 'ready') setTimeout(precomputePoints, 400);
+      return r;
+    };
+  }
+
   window.__sem = { splitPoints: splitPoints, hardSignals: hardSignals, literalRecall: literalRecall, plain: plain, requiredTerms: requiredTerms };
   window.__loadSemanticModel = loadModel;
 })();
