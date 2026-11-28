@@ -602,7 +602,7 @@
         <div style="height:6px;background:var(--border);border-radius:99px;overflow:hidden">
           <div id="vecFill" style="height:100%;width:0;background:var(--primary);transition:width .2s"></div>
         </div>
-        <div style="font-size:11px;color:var(--muted);margin-top:6px">预计算后判分只需算你的答案一次，速度提升 4–5 倍；只在新导入或修改题目后发生。</div>
+
       </div>
     <div class="qlist" id="qlist" onclick="onListClick(event)"></div>
   </div>
@@ -623,7 +623,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v66 · 2026-11-28</span>
+      <span id="verText">v73 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -1967,7 +1967,7 @@ async function forceUpdate(){
     }
     if(window.caches){
       const keys=await caches.keys();
-      await Promise.all(keys.map(k=>caches.delete(k)));
+      await Promise.all(keys.map(k=> (k.indexOf('kaoyan-')===0 || k==='kaoyan-quiz-v66') ? caches.delete(k) : null));
     }
   }catch(e){ console.warn('清理缓存失败', e); }
   location.reload();
@@ -2001,10 +2001,15 @@ async function forceUpdate(){
     el.textContent = text;
   }
 
-  async function loadModel() {
+  var MODEL_SIG = MODEL_ID + '|q8';
+  var hadModel = false;
+
+  async function loadModel(attempt, quiet) {
+    attempt = attempt || 1;
+    quiet = quiet || hadModel;
     if (MODEL.status === 'loading' || MODEL.status === 'ready') return;
     MODEL.status = 'loading';
-    setModelState('loading', '模型加载中');
+    if (!quiet) setModelState('loading', '模型加载中');
     try {
       var mod = await import(CDN);
       mod.env.allowLocalModels = false;
@@ -2015,11 +2020,19 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
         session_options: { graphOptimizationLevel: 'basic' }
       });
       MODEL.status = 'ready';
+      try { localStorage.setItem('kq_model_ok', MODEL_SIG); } catch (e) {}
       setModelState('ready', '模型已部署');
       idbKeys().then(function (ks) { VEC.keys = new Set(ks); refreshVecStatus(); precomputePoints(); });
       try { await MODEL.pipe('预热', { pooling: 'mean', normalize: true }); } catch (e) {}
     } catch (e) {
+      if (attempt < 3) {
+        MODEL.status = 'idle';
+        setModelState('loading', '模型加载中（重试 ' + attempt + '）');
+        setTimeout(function () { loadModel(attempt + 1, quiet); }, 1200 * attempt);
+        return;
+      }
       MODEL.status = 'error';
+      try { localStorage.removeItem('kq_model_ok'); } catch (e) {}
       setModelState('error', '模型加载失败'); note('语义模型加载失败，已自动回退到字面判分');
     }
   }
@@ -2148,13 +2161,13 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
     w.style.display = '';
     var tx = document.getElementById('vecText'), pc = document.getElementById('vecPct'), fl = document.getElementById('vecFill');
     if (state === 'wait') {
-      if (tx) tx.textContent = '要点向量：等待语义模型就绪后自动计算';
+      if (tx) tx.textContent = '要点向量：等待模型就绪';
       if (pc) pc.textContent = '—';
       if (fl) fl.style.width = '0%';
       return;
     }
     if (state === 'idle') {
-      if (tx) tx.textContent = '要点向量已全部缓存（共 ' + total + ' 个要点），判分只需计算你的答案';
+      if (tx) tx.textContent = '要点向量已缓存 · ' + total + ' 个要点';
       if (pc) pc.textContent = '100%';
       if (fl) fl.style.width = '100%';
       return;
@@ -2185,6 +2198,40 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
     if (!s.miss) { vecBar('idle', 0, s.total); return; }
     vecBar('run', s.total - s.miss, s.total);
   }
+
+  /* 载入内置包：题库为空则灌入 299 题，并把随包向量写进本地缓存（不需要模型） */
+  async function loadPack() {
+    try {
+      var r = await fetch('./bank-pack.json', { cache: 'force-cache' });
+      if (!r.ok) return;
+      var pack = await r.json();
+      if (!pack || pack.sig !== MODEL_SIG) return;
+      if (typeof BANK !== 'undefined' && (!BANK.questions || !BANK.questions.length) && pack.questions && pack.questions.length) {
+        BANK.subjects = pack.subjects;
+        BANK.questions = pack.questions;
+        try { saveBank(); } catch (e) {}
+        try { rebuildQMap(); buildFilters(); renderBank(); refreshCount(); } catch (e) {}
+      }
+      var keys = Object.keys(pack.vec || {});
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (VEC.keys.has(k)) continue;
+        var item = pack.vec[k];
+        var bin = atob(item.d);
+        var arr = new Float32Array(512);
+        for (var j = 0; j < 512; j++) {
+          var b = bin.charCodeAt(j);
+          if (b > 127) b -= 256;
+          arr[j] = b * item.s / 127;
+        }
+        await idbPut(k, arr);
+        VEC.keys.add(k);
+      }
+      refreshVecStatus();
+      precomputePoints();
+    } catch (e) { /* 没有包就当不存在 */ }
+  }
+
 
   async function precomputePoints() {
     if (VEC.running || MODEL.status !== 'ready' || typeof BANK === 'undefined') return;
@@ -2313,8 +2360,10 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
   }
 
   /* 打开页面即开始加载，状态显示在版本号旁边 */
-  setModelState('loading', '模型加载中');
-  setTimeout(loadModel, 400);
+try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) { hadModel = false; }
+  if (hadModel) { setModelState('ready', '模型已部署'); } else { setModelState('loading', '模型加载中'); }
+  setTimeout(function () { loadModel(1, hadModel); }, 400);
+  setTimeout(loadPack, 300);
   var origRenderBank = window.renderBank;
   if (origRenderBank) {
     window.renderBank = function () {
