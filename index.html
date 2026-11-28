@@ -450,6 +450,30 @@
   }
 /* 关闭滚动锚定：内容异步变高时页面不会自己跳 */
   html,body{overflow-anchor:none}
+/* 手机端：页面本身不滚动，内容区在可用高度内自适应；超出才滚动 */
+  @media (max-width:767px){
+    html,body{height:100vh;height:100dvh;overflow:hidden}
+    body{display:flex;flex-direction:column}
+    .app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;display:flex;flex-direction:column}
+    .view.active{flex:1 1 auto;min-height:0}
+    .topcard{position:sticky;top:0;z-index:6}
+  }
+/* 章节展开：先慢后快再急停 + 逐条浮现 */
+  @keyframes chapItemIn{
+    0%{opacity:0;transform:scale(.82);filter:blur(3px)}
+    60%{opacity:1;filter:blur(0)}
+    100%{opacity:1;transform:scale(1);filter:blur(0)}
+  }
+  .chap-item{
+    opacity:0;
+    transform-origin:center top;
+    animation:chapItemIn .42s cubic-bezier(.2,.8,.25,1) forwards;
+  }
+  
+  .chap-list{animation:none}
+  @media (prefers-reduced-motion: reduce){
+    .chap-item{animation:none;opacity:1}
+  }
 </style>
 </head>
 <body>
@@ -794,7 +818,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v117 · 2026-11-28</span>
+      <span id="verText">v122 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2603,7 +2627,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
     renderQ();
   }
 
-  var _openGroup = -1;
+  var _openGroup = -1, _animNext = false;
 
   function renderSubjects() {
     var host = document.getElementById('subjList');
@@ -2627,6 +2651,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
       chev.onclick = function (e) {
         e.stopPropagation();
         _openGroup = (_openGroup === gi ? -1 : gi);
+        _animNext = _openGroup !== -1;
         renderSubjects();
       };
 
@@ -2650,6 +2675,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
       if (_openGroup === gi) {
         var ul = document.createElement('ul');
         ul.className = 'chap-list';
+        var _animate = _animNext;
         g.chapters.forEach(function (c) {
           var n = poolOf([c.id]).length;
           var row = document.createElement('li');
@@ -2660,6 +2686,15 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
           ul.appendChild(row);
         });
         li.appendChild(ul);
+        if (_animate) {
+          ul.style.height = '0px'; ul.style.overflow = 'hidden';
+          requestAnimationFrame(function () {
+            ul.style.transition = 'height .38s cubic-bezier(.62,0,.78,.18)';
+            ul.style.height = ul.scrollHeight + 'px';
+            setTimeout(function () { ul.style.height = ''; ul.style.overflow = ''; ul.style.transition = ''; }, 420);
+          });
+          _animNext = false;
+        }
       }
       host.appendChild(li);
     });
@@ -2774,6 +2809,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
       if (_rOpenGroup === gi) {
         var ul = document.createElement('ul');
         ul.className = 'chap-list';
+        var _animate = _animNext;
         g.chapters.forEach(function (c) {
           var n = recitePoolOf([c.id]).length;
           var row = document.createElement('li');
