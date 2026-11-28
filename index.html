@@ -434,6 +434,16 @@
     .tab{white-space:nowrap}
   }
 /* 顶部状态行：高度贴合水滴/状态栏 */
+/* 顶部长条：高度与水滴一致，上下紧贴 */
+  .topcard{display:flex;align-items:center;justify-content:space-between;
+    height:calc(env(safe-area-inset-top) + 4px);
+    margin:0 0 12px;padding:0 18px;
+    background:var(--card);border:1px solid var(--border);border-radius:14px;
+    font-size:13px;font-weight:600;color:var(--ink-1);font-variant-numeric:tabular-nums;
+    box-shadow:0 6px 20px -18px rgba(70,55,20,.5)}
+  .topcard #topLeft,.topcard #topRight{white-space:nowrap}
+  /* 答题卡里原来的题号与计时器隐藏（信息已移到顶部条） */
+  #quizScreen .qnum,#quizTimer{display:none !important}
 </style>
 </head>
 <body>
@@ -474,7 +484,11 @@
 </svg>
 
 <div class="app">
-      <div class="topnav">
+  <!-- 顶部长条卡片：时间 / 摄像头 / 电量（答题时换成 题号 / 倒计时） -->
+  <div class="topcard" id="topCard">
+    <span id="topLeft">--:--</span>
+    <span id="topRight">🔋 --%</span>
+  </div>      <div class="topnav">
     <div class="tabs">
       <button class="tab active" data-view="quiz" onclick="switchView('quiz')"><span class="ic"><svg><use href="#icon-quiz"/></svg></span>答题</button>
       <button class="tab" data-view="recite" onclick="switchView('recite')"><span class="ic"><svg><use href="#icon-recite"/></svg></span>背题</button>
@@ -774,7 +788,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v109 · 2026-11-28</span>
+      <span id="verText">v110 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2792,6 +2806,30 @@ window.startRandomPick = startRandomPick;
   };
 
   setTimeout(renderSubjects, 200);
+/* 顶部条：空闲显示 时间/电量，答题时显示 题号/倒计时 */
+  var _batPct = null;
+  if(navigator.getBattery){
+    navigator.getBattery().then(function(b){
+      function up(){ _batPct = Math.round(b.level*100); }
+      up(); b.addEventListener('levelchange', up);
+    }).catch(function(){});
+  }
+  function topTick(){
+    var L=document.getElementById('topLeft'), R=document.getElementById('topRight');
+    if(!L||!R) return;
+    var qs=document.getElementById('quizScreen');
+    var inQuiz = qs && qs.style.display !== 'none';
+    if(inQuiz){
+      var cur=document.getElementById('curIdx'), tot=document.getElementById('totIdx'), tt=document.getElementById('timerText');
+      L.textContent = '第 ' + (cur?cur.textContent:'1') + ' / ' + (tot?tot.textContent:'0') + ' 题';
+      R.textContent = '⏳ ' + (tt?tt.textContent:'00:00');
+    } else {
+      var d=new Date();
+      L.textContent = String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+      R.textContent = (_batPct===null?'🔋 --%':((_batPct<=20?'🪫 ':'🔋 ')+_batPct+'%'));
+    }
+  }
+  topTick(); setInterval(topTick, 1000);
   var origRenderBank = window.renderBank;
   if (origRenderBank) {
     window.renderBank = function () {
