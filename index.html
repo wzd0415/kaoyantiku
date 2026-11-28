@@ -434,11 +434,15 @@
     .tab{white-space:nowrap}
   }
 /* 顶部状态行：高度贴合水滴/状态栏 */
+/* 顶部状态行（全屏时替代系统状态栏） */
   .status-row{display:none}
   @media (max-width:767px){
     .status-row{display:flex;align-items:center;justify-content:space-between;
-      height:calc(env(safe-area-inset-top) + 24px);
-      padding:0 16px;font-size:13px;font-weight:600;color:var(--ink-1);
+      height:calc(env(safe-area-inset-top) + 26px);
+      padding:env(safe-area-inset-top) 18px 0;
+      margin:0 -12px 12px;
+      background:var(--card);border-bottom:1px solid var(--border);
+      font-size:13px;font-weight:600;color:var(--ink-1);
       font-variant-numeric:tabular-nums}
   }
 </style>
@@ -481,7 +485,7 @@
 </svg>
 
 <div class="app">
-  <div class="status-row" id="statusRow">
+    <div class="status-row" id="statusRow">
     <span id="clockTime">--:--</span>
     <span id="batLevel">🔋 --%</span>
   </div>  <div class="topnav">
@@ -784,7 +788,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v105 · 2026-11-28</span>
+      <span id="verText">v108 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
