@@ -594,7 +594,7 @@
     <select id="fType" style="display:none" onchange="renderBank()"></select>
     <select id="fChapter" style="display:none" onchange="renderBank()"></select>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">共 <span id="bankCount">0</span> 题 · 点击题目卡片可展开编辑</div>
-      <div id="vecWrap" style="display:none;margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft)">
+      <div id="vecWrap" style="margin-bottom:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft)">
         <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px">
           <span id="vecText">要点向量预计算…</span>
           <span id="vecPct">0%</span>
@@ -623,7 +623,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v63 · 2026-11-28</span>
+      <span id="verText">v64 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2016,7 +2016,7 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
       });
       MODEL.status = 'ready';
       setModelState('ready', '模型已部署');
-      idbKeys().then(function (ks) { VEC.keys = new Set(ks); precomputePoints(); });
+      idbKeys().then(function (ks) { VEC.keys = new Set(ks); refreshVecStatus(); precomputePoints(); });
       try { await MODEL.pipe('预热', { pooling: 'mean', normalize: true }); } catch (e) {}
     } catch (e) {
       MODEL.status = 'error';
@@ -2143,14 +2143,47 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
     return { nums: uniq, missing: missing, negConflict: negConflict };
   }
 
-  function vecBar(show, done, total) {
+  function vecBar(state, done, total) {
     var w = document.getElementById('vecWrap'); if (!w) return;
-    if (!show) { w.style.display = 'none'; return; }
     w.style.display = '';
-    var pct = total ? Math.round(done / total * 100) : 100;
-    var tx = document.getElementById('vecText'); if (tx) tx.textContent = '要点向量预计算 ' + done + '/' + total;
-    var pc = document.getElementById('vecPct'); if (pc) pc.textContent = pct + '%';
-    var fl = document.getElementById('vecFill'); if (fl) fl.style.width = pct + '%';
+    var tx = document.getElementById('vecText'), pc = document.getElementById('vecPct'), fl = document.getElementById('vecFill');
+    if (state === 'wait') {
+      if (tx) tx.textContent = '要点向量：等待语义模型就绪后自动计算';
+      if (pc) pc.textContent = '—';
+      if (fl) fl.style.width = '0%';
+      return;
+    }
+    if (state === 'idle') {
+      if (tx) tx.textContent = '要点向量已全部缓存（共 ' + total + ' 个要点），判分只需计算你的答案';
+      if (pc) pc.textContent = '100%';
+      if (fl) fl.style.width = '100%';
+      return;
+    }
+    var pct = total ? Math.round(done / total * 100) : 0;
+    if (tx) tx.textContent = '要点向量预计算 ' + done + '/' + total;
+    if (pc) pc.textContent = pct + '%';
+    if (fl) fl.style.width = pct + '%';
+  }
+
+  function vecStats() {
+    var total = 0, miss = 0;
+    if (typeof BANK !== 'undefined') {
+      BANK.questions.forEach(function (q) {
+        splitPoints(q.answer).forEach(function (pt) {
+          total++;
+          if (!VEC.keys.has(vecKey(pt))) miss++;
+        });
+      });
+    }
+    return { total: total, miss: miss };
+  }
+
+  function refreshVecStatus() {
+    if (MODEL.status !== 'ready') { vecBar('wait'); return; }
+    var s = vecStats();
+    if (!s.total) { vecBar('idle', 0, 0); return; }
+    if (!s.miss) { vecBar('idle', 0, s.total); return; }
+    vecBar('run', s.total - s.miss, s.total);
   }
 
   async function precomputePoints() {
@@ -2164,8 +2197,8 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
       });
     });
     VEC.done = 0; VEC.total = tasks.length;
-    if (!tasks.length) { VEC.running = false; vecBar(false); return; }
-    vecBar(true, 0, tasks.length);
+    if (!tasks.length) { VEC.running = false; vecBar('idle', 0, 0); return; }
+    vecBar('run', 0, tasks.length);
     for (var i = 0; i < tasks.length; i++) {
       try {
         var out = await MODEL.pipe(tasks[i].p, { pooling: 'mean', normalize: true });
@@ -2173,10 +2206,9 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
         VEC.keys.add(tasks[i].k);
       } catch (e) { /* 单条失败跳过，不打断整批 */ }
       VEC.done++;
-      if (i % 3 === 2) { vecBar(true, VEC.done, VEC.total); await new Promise(function (r) { setTimeout(r, 0); }); }
+      if (i % 3 === 2) { vecBar('run', VEC.done, VEC.total); await new Promise(function (r) { setTimeout(r, 0); }); }
     }
-    vecBar(true, VEC.total, VEC.total);
-    setTimeout(function () { vecBar(false); }, 1500);
+    vecBar('idle', 0, VEC.total);
     VEC.running = false;
   }
 
@@ -2287,7 +2319,7 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
   if (origRenderBank) {
     window.renderBank = function () {
       var r = origRenderBank.apply(null, arguments);
-      if (MODEL.status === 'ready') setTimeout(precomputePoints, 400);
+      if (MODEL.status === 'ready') { refreshVecStatus(); setTimeout(precomputePoints, 400); } else { vecBar('wait'); }
       return r;
     };
   }
