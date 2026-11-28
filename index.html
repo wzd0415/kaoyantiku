@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#F7F1E1">
 <meta name="description" content="632 食品加工与营养 / 837 食品化学 答题背题题库，离线可用">
 <link rel="manifest" href="manifest.json">
@@ -263,7 +263,6 @@
   /* ====== 微信式输入条 ====== */
   .composer{display:none;position:static;max-width:780px;margin:16px auto 0;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:14px;gap:8px;align-items:flex-end}
   body.quizzing:not(.judged) .composer{display:flex}
-  body.quizzing #quizScreen{padding-bottom:100px}
   .composer textarea{flex:1;min-height:44px;max-height:160px;padding:10px 12px;border:1.5px solid var(--border);border-radius:12px;font-size:16px;line-height:1.5;resize:none;background:var(--surface);font-family:inherit}
   .composer textarea:focus{outline:none;border-color:var(--primary)}
   .send-btn{flex:0 0 auto;height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--primary);color:#fff;font-size:15px;font-weight:600}
@@ -280,15 +279,15 @@
   @media(max-width:767px){
     .topnav{display:none}
     .tabbar{display:block}
-    body{padding:0 12px calc(96px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column} /* 底部留足 tabbar + 安全区 */
+    body{padding:calc(env(safe-area-inset-top) + 2px) 12px calc(96px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column} /* 底部留足 tabbar + 安全区 */
     /* 用弹性布局把卡片撑满剩余空间：内容不足一屏时不产生滚动，页面保持固定 */
     .app{flex:1 1 auto;display:flex;flex-direction:column;width:100%}
     .view.active{flex:1 1 auto}
     /* 微信式底部输入条：贴键盘上方 */
-    .composer{display:none;position:fixed;left:0;right:0;bottom:calc(0px + env(safe-area-inset-bottom));max-width:none;margin:0;border-radius:0;border:0;border-top:1px solid var(--border);background:var(--card);z-index:96;padding:8px 10px}
+    .composer{display:none;position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom));max-width:none;margin:0;border-radius:0;border:0;border-top:1px solid var(--border);background:#f4efe6;z-index:96;padding:8px 10px}
     body.quizzing:not(.judged) .composer{display:flex}
     /* 判读后：下一题固定在底部，随手可点 */
-    #nextBtn{left:12px;right:12px;transform:none;width:auto;bottom:calc(10px + env(safe-area-inset-bottom));height:50px}
+    #nextBtn{left:12px;right:12px;transform:none;width:auto;bottom:calc(84px + env(safe-area-inset-bottom));height:50px}
     body.judged #quizScreen{padding-bottom:72px}
   }
 
@@ -769,7 +768,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v99 · 2026-11-28</span>
+      <span id="verText">v103 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
