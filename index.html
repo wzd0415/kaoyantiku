@@ -125,7 +125,7 @@
   .qmeta{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:nowrap;height:26px;overflow:hidden}
   .qmeta .left{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;min-width:0;overflow:hidden}
   .badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(99,102,241,.1);color:var(--primary-dark);white-space:nowrap;flex:0 0 auto}
-  #chapBadge{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  #chapBadge{max-width:200px;overflow:hidden;text-overflow:ellipsis}
   .badge.type-名词解释{background:rgba(16,185,129,.12);color:#047857}
   .badge.type-简答题{background:rgba(245,158,11,.14);color:#b45309}
   .badge.type-论述题{background:rgba(239,68,68,.12);color:#b91c1c}
@@ -302,7 +302,7 @@
   body.in-session .view{border-radius:24px}
   body.in-session .tabs,body.in-session .status-bar,body.in-session .status-icons{display:none}
   body.in-session.quizzing #quizTimer{display:flex}
-  #quizTimer{display:none;align-items:center;gap:6px;font-size:15px;font-weight:700;color:var(--primary-dark);font-variant-numeric:tabular-nums}
+  #quizTimer{display:none;align-items:center;gap:5px;font-size:14px;font-weight:700;color:var(--primary-dark);font-variant-numeric:tabular-nums;margin-left:auto}
   /* topbar 底部边框进度槽 */
   .topbar-prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--border);display:none}
   body.in-session .topbar-prog{display:block}
@@ -359,7 +359,8 @@
     --card:#F9F6F0;--surface:#FFFDF9;--text:#1e293b;--muted:#6b6256;--border:#e3dbcd;--bg-soft:#F4F0E8;
   }
   body{color:var(--text)}
-  .topbar{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 6px 20px -18px rgba(70,55,20,.55)}
+  .topnav{display:flex;justify-content:center;padding:10px 0 4px}
+  .topnav .tabs{background:transparent;border:0;padding:0;gap:4px}
   .view{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 28px -24px rgba(70,55,20,.55)}
   .btn{border-radius:10px;font-weight:600}
   .btn-primary{background:var(--primary);color:#fff;box-shadow:0 6px 16px -14px rgba(99,102,241,.9)}
@@ -436,17 +437,13 @@
 </svg>
 
 <div class="app">
-  <div class="topbar">
-    <div class="status-bar"><span style="font-size:14px">⏰</span><span id="clockTime">9:41</span></div>
-    <div id="quizTimer"><span style="font-size:16px">⏳</span><span id="timerText">00:00</span></div>
+  <div class="topnav">
     <div class="tabs">
       <button class="tab active" data-view="quiz" onclick="switchView('quiz')"><span class="ic"><svg><use href="#icon-quiz"/></svg></span>答题</button>
       <button class="tab" data-view="recite" onclick="switchView('recite')"><span class="ic"><svg><use href="#icon-recite"/></svg></span>背题</button>
       <button class="tab" data-view="bank" onclick="switchView('bank')"><span class="ic"><svg><use href="#icon-bank"/></svg></span>题库</button>
       <button class="tab" data-view="stats" onclick="switchView('stats')"><span class="ic"><svg><use href="#icon-stats"/></svg></span>统计</button>
     </div>
-    <div class="status-icons"><span id="batLevel">🔋 100%</span></div>
-    <div class="topbar-prog"><div id="progFill"></div></div>
   </div>
 
   <!-- ========== 答题视图 ========== -->
@@ -533,9 +530,10 @@
           <span class="qnum">第 <strong id="curIdx">1</strong> / <span id="totIdx">5</span> 题</span>
           <span class="badge" id="typeBadge"></span>
           <span class="badge" id="chapBadge"></span>
-
         </div>
+        <div id="quizTimer"><span style="font-size:14px">⏳</span><span id="timerText">00:00</span></div>
       </div>
+      <div id="progFill" style="display:none"></div>
       <div class="qtext" id="qText"></div>
 
       <!-- 已发送的答案气泡 -->
@@ -739,7 +737,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v88 · 2026-11-28</span>
+      <span id="verText">v93 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -908,27 +906,8 @@ function formatAnswer(s){
 function stripBold(s){ return (s||'').replace(/\*\*/g,''); }
 function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
 
-/* 假状态栏：实时时钟 */
-function updateClock(){
-  const d=new Date();
-  const h=d.getHours().toString().padStart(2,'0');
-  const m=d.getMinutes().toString().padStart(2,'0');
-  const el=$('clockTime'); if(el) el.textContent=h+':'+m;
-}
-updateClock(); setInterval(updateClock,30000);
 
-/* 真实电量：Battery API */
-function updateBattery(level){
-  const pct = Math.round((level ?? 1) * 100);
-  const el = $('batLevel');
-  if(el) el.textContent = (pct <= 20 ? '🪫 ' : '🔋 ') + pct + '%';
-}
-if(navigator.getBattery){
-  navigator.getBattery().then(b => {
-    updateBattery(b.level);
-    b.addEventListener('levelchange', () => updateBattery(b.level));
-  });
-}
+
 
 function switchView(v){
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
@@ -1103,7 +1082,7 @@ function renderRecite(){
   $('rTypeBadge').textContent=q.type; $('rTypeBadge').className='badge type-'+q.type;
   const sub=BANK.subjects.find(s=>s.id===q.subjectId);
   const ch=(sub&&sub.chapters.find(c=>c.id===q.chapterId))||{};
-  $('rChapBadge').textContent=(sub?sub.id:'')+' · '+(ch.name||'');
+  $('rChapBadge').textContent=(ch&&ch.name)?ch.name:'';
   $('rQText').textContent=q.question;
   // 答案默认折叠
   $('rAnswerBox').style.display='none'; document.body.classList.remove('picker-open');
@@ -1212,7 +1191,7 @@ function renderQ(){
   $('progFill').style.width=(qIdx/quiz.length*100)+'%';
   $('typeBadge').textContent=q.type; $('typeBadge').className='badge type-'+q.type;
   const ch=BANK.subjects.find(s=>s.id===q.subjectId).chapters.find(c=>c.id===q.chapterId);
-  $('chapBadge').textContent=(BANK.subjects.find(s=>s.id===q.subjectId).id)+' · '+ch.name;
+  $('chapBadge').textContent=ch.name;
   $('qText').textContent=q.question;
   fitQText();
   const ta=$('answerInput'); ta.value=''; ta.classList.remove('locked'); ta.disabled=false;
@@ -2327,6 +2306,20 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
     vecBar('run', s.total - s.miss, s.total);
   }
 
+/* 章节名去掉「工艺·」「营养·」前缀，只保留章节本名 */
+  function stripChapterPrefix() {
+    if (typeof BANK === 'undefined' || !BANK.subjects) return;
+    var changed = false;
+    BANK.subjects.forEach(function (s) {
+      (s.chapters || []).forEach(function (c) {
+        var n = String(c.name || '').replace(/^\s*(工艺|营养)\s*[·・.]\s*/, '');
+        if (n && n !== c.name) { c.name = n; changed = true; }
+      });
+    });
+    if (changed) { try { saveBank(); } catch (e) {} }
+  }
+  setTimeout(stripChapterPrefix, 120);
+
   /* 载入内置包：题库为空则灌入 299 题，并把随包向量写进本地缓存（不需要模型） */
   async function loadPack() {
     try {
@@ -2356,7 +2349,7 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
         VEC.keys.add(k);
       }
       refreshVecStatus();
-      try { renderSubjects(); renderReciteSubjects(); } catch (e) {}
+      try { stripChapterPrefix(); renderSubjects(); renderReciteSubjects(); } catch (e) {}
       precomputePoints();
     } catch (e) { /* 没有包就当不存在 */ }
   }
@@ -2766,7 +2759,7 @@ window.startRandomPick = startRandomPick;
   if (origRenderBank) {
     window.renderBank = function () {
       var r = origRenderBank.apply(null, arguments);
-      try { renderSubjects(); renderReciteSubjects(); } catch (e) {}
+      try { stripChapterPrefix(); renderSubjects(); renderReciteSubjects(); } catch (e) {}
       if (MODEL.status === 'ready') { refreshVecStatus(); setTimeout(precomputePoints, 400); } else { vecBar('wait'); }
       return r;
     };

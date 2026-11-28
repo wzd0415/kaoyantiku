@@ -1,5 +1,5 @@
 // 答题系统 Service Worker —— 离线缓存 + 网络优先更新
-const CACHE = 'kaoyan-quiz-v88';
+const CACHE = 'kaoyan-quiz-v93';
 const CORE = [
   './',
   './index.html',
