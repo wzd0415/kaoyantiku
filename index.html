@@ -59,6 +59,15 @@
   .field select:focus,.field input:focus{outline:none;border-color:var(--primary)}
 
   .hero{text-align:center;padding:6px 8px 14px}
+  .chip-block{margin-bottom:12px}
+  .chip-label{font-size:12px;color:var(--muted);margin-bottom:7px}
+  .chip-label b{color:var(--primary-dark);font-size:14px;margin:0 2px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip-btn{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--text);white-space:nowrap;cursor:pointer;font-family:inherit;transition:.15s}
+  .chip-btn:hover{border-color:var(--primary-light)}
+  .chip-btn.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+  .range{width:100%;accent-color:var(--primary);height:24px}
   .hero .emoji{margin-bottom:4px;color:var(--primary)}
   .hero .emoji svg{width:48px;height:48px;display:block;color:inherit}
   .hero h1{font-size:20px;margin-bottom:4px;background:linear-gradient(135deg,var(--primary),#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
@@ -368,7 +377,27 @@
         <h1>大纲知识答题</h1>
       </div>
 
-      <div class="field">
+      <div class="chip-block">
+        <div class="chip-label">科目</div>
+        <div class="chips" id="chipSubject"></div>
+      </div>
+
+      <div class="chip-block">
+        <div class="chip-label">章节</div>
+        <div class="chips" id="chipChapter"></div>
+      </div>
+
+      <div class="chip-block">
+        <div class="chip-label">题型</div>
+        <div class="chips" id="chipType"></div>
+      </div>
+
+      <div class="chip-block">
+        <div class="chip-label">本轮题数 <b id="countVal">5</b> 题</div>
+        <input type="range" id="countRange" min="3" max="20" step="1" value="5" class="range">
+      </div>
+
+      <div class="field" style="display:none">
         <label>选择科目</label>
         <div class="pick-pill" id="subjectPill" onclick="toggleFilterPicker('quiz','subject')">
           <span id="subjectLabel">全部</span><span class="pick-arrow">▼</span>
@@ -377,7 +406,7 @@
         <div class="pick-mask" id="subjectMask" style="display:none" onclick="closeFilterPicker('quiz')"></div>
       </div>
 
-      <div id="chapterField">
+      <div id="chapterField" style="display:none">
         <div class="field">
           <label>选择章节</label>
           <div class="pick-pill" id="chapterPill" onclick="toggleFilterPicker('quiz','chapter')">
@@ -388,7 +417,7 @@
         </div>
       </div>
 
-      <div id="typeCountField">
+      <div id="typeCountField" style="display:none">
         <div class="field">
           <label>选择题型</label>
           <div class="pick-pill" id="typePill" onclick="toggleFilterPicker('quiz','type')">
@@ -558,9 +587,9 @@
 
   <!-- ========== 题库管理视图 ========== -->
   <div class="view" id="view-bank">
-    <div class="hero" style="padding:8px 0 16px">
+    <div class="hero">
       <div class="emoji"><svg><use href="#icon-bank"/></svg></div>
-      <h1 style="font-size:22px">题库管理</h1>
+      <h1>题库管理</h1>
     </div>
     <div class="toolbar">
       <button class="btn btn-primary btn-sm" onclick="addQuestion()">+ 新增题目</button>
@@ -610,9 +639,9 @@
 
   <!-- ========== 统计视图 ========== -->
   <div class="view" id="view-stats">
-    <div class="hero" style="padding:8px 0 16px">
+    <div class="hero">
       <div class="emoji"><svg><use href="#icon-stats"/></svg></div>
-      <h1 style="font-size:22px">答题统计</h1>
+      <h1>答题统计</h1>
     </div>
     <div class="toolbar">
       <span style="font-size:13px;color:var(--muted)">答对标准：重合率 ≥ 50%</span>
@@ -625,7 +654,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v74 · 2026-11-28</span>
+      <span id="verText">v76 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2230,6 +2259,7 @@ MODEL.pipe = await mod.pipeline('feature-extraction', MODEL_ID, {
         VEC.keys.add(k);
       }
       refreshVecStatus();
+      try { renderChips(); } catch (e) {}
       precomputePoints();
     } catch (e) { /* 没有包就当不存在 */ }
   }
@@ -2366,6 +2396,57 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
   if (hadModel) { setModelState('ready', '模型已部署'); } else { setModelState('loading', '模型加载中'); }
   setTimeout(function () { loadModel(1, hadModel); }, 400);
   setTimeout(loadPack, 300);
+  /* ---------- 答题设置：Chip 横滑筛选 + 题数滑块 ---------- */
+  function chipRow(el, items, cur, onPick) {
+    if (!el) return;
+    el.innerHTML = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip-btn' + (it.v === cur ? ' on' : '');
+      b.textContent = it.t;
+      b.onclick = function () { onPick(it.v); };
+      el.appendChild(b);
+    });
+  }
+
+  function renderChips() {
+    var host = document.getElementById('chipSubject');
+    if (!host || typeof BANK === 'undefined') return;
+    var subs = [{ v: 'all', t: '全部' }].concat(BANK.subjects.map(function (s) {
+      return { v: s.id, t: s.name.replace(/^\s*\d+\s*/, '') || s.id };
+    }));
+    chipRow(host, subs, selSubject, function (v) { selSubject = v; selChapter = 'all'; renderChips(); refreshCount(); });
+    var chItems = [{ v: 'all', t: '全部' }];
+    if (selSubject === 'all') {
+      BANK.subjects.forEach(function (s) {
+        s.chapters.forEach(function (c) { chItems.push({ v: c.id, t: s.id + '·' + c.name }); });
+      });
+    } else {
+      var sub = BANK.subjects.find(function (x) { return x.id === selSubject; });
+      (sub ? sub.chapters : []).forEach(function (c) { chItems.push({ v: c.id, t: c.name }); });
+    }
+    chipRow(document.getElementById('chipChapter'), chItems, selChapter,
+      function (v) { selChapter = v; renderChips(); refreshCount(); });
+    chipRow(document.getElementById('chipType'),
+      [{ v: 'all', t: '全部' }].concat(['名词解释', '简答题', '论述题'].map(function (x) { return { v: x, t: x }; })),
+      selType, function (v) { selType = v; renderChips(); refreshCount(); });
+    var rng = document.getElementById('countRange');
+    if (rng) rng.value = selCount || 5;
+    var cv = document.getElementById('countVal');
+    if (cv) cv.textContent = selCount || 5;
+  }
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'countRange') {
+      selCount = Number(e.target.value) || 5;
+      var cv = document.getElementById('countVal');
+      if (cv) cv.textContent = selCount;
+      refreshCount();
+    }
+  });
+  setTimeout(renderChips, 200);
+
   var origRenderBank = window.renderBank;
   if (origRenderBank) {
     window.renderBank = function () {
