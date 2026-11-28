@@ -461,17 +461,25 @@
   }
 /* 章节展开：先慢后快再急停 + 逐条浮现 */
   @keyframes chapItemIn{
-    0%{opacity:0;transform:scale(.30)}
-    20%{opacity:.28;transform:scale(.50)}
-    45%{opacity:.62;transform:scale(.70)}
-    70%{opacity:.86;transform:scale(.84)}
+    0%{opacity:0;transform:scale(.97)}
+    20%{opacity:.12;transform:scale(.975)}
+    45%{opacity:.30;transform:scale(.982)}
+    70%{opacity:.52;transform:scale(.99)}
     100%{opacity:1;transform:scale(1)}
   }
-  .chap-item{
-    opacity:0;
-    transform-origin:center top;
-    animation:chapItemIn .28s linear(0, .08 20%, .34 45%, .74 70%, .94 85%, 1) forwards;
-    will-change:opacity,transform;
+  .chap-item{opacity:1;animation:none}
+  /* 每个字以自身中心为原点，从 30% 放大到 100% */
+  .chap-item .chap-name i{
+    display:inline-block;font-style:normal;opacity:0;
+    transform-origin:50% 55%;
+    animation:chIn .28s linear(0, .08 20%, .34 45%, .74 70%, .94 85%, 1) forwards;
+  }
+  @keyframes chIn{
+    0%{opacity:0;transform:scale(.30)}
+    20%{opacity:.12;transform:scale(.52)}
+    45%{opacity:.34;transform:scale(.74)}
+    70%{opacity:.55;transform:scale(.90)}
+    100%{opacity:1;transform:scale(1)}
   }
   
   .chap-list{animation:none}
@@ -822,7 +830,7 @@
     <div id="qStatsList"></div>
     <div class="row" style="justify-content:center;margin-top:12px;gap:8px" id="qStatsPager"></div>
     <div class="ver-bar">
-      <span id="verText">v126 · 2026-11-28</span>
+      <span id="verText">v129 · 2026-11-28</span>
       <span id="modelState" data-state="loading">模型加载中</span>
       <button class="btn btn-ghost btn-sm" onclick="forceUpdate()">↻ 刷新到最新</button>
     </div>
@@ -2572,6 +2580,14 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
   setTimeout(function () { loadModel(1, hadModel); }, 400);
   setTimeout(loadPack, 300);
   /* ---------- 答题页：科目列表 + 答题设置 ---------- */
+  function chapChars(name){
+    var s = String(name || ''), out = '';
+    for (var i = 0; i < s.length; i++) {
+      out += '<i>' + s.charAt(i) + '</i>';
+    }
+    return out;
+  }
+
   function chipRow(el, items, cur, onPick) {
     if (!el) return;
     el.innerHTML = '';
@@ -2684,7 +2700,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
           var n = poolOf([c.id]).length;
           var row = document.createElement('li');
           row.className = 'chap-item';
-          row.innerHTML = '<span>' + c.name + '</span><span class="chap-n">' + n + ' 题</span>' +
+          row.innerHTML = '<span class="chap-name">' + chapChars(c.name) + '</span><span class="chap-n">' + n + ' 题</span>' +
             '<span class="chap-go"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>';
           row.onclick = function () { startQuizWith(poolOf([c.id])); };
           ul.appendChild(row);
@@ -2818,7 +2834,7 @@ try { hadModel = localStorage.getItem('kq_model_ok') === MODEL_SIG; } catch (e) 
           var n = recitePoolOf([c.id]).length;
           var row = document.createElement('li');
           row.className = 'chap-item';
-          row.innerHTML = '<span>' + c.name + '</span><span class="chap-n">' + n + ' 题</span>' +
+          row.innerHTML = '<span class="chap-name">' + chapChars(c.name) + '</span><span class="chap-n">' + n + ' 题</span>' +
             '<span class="chap-go"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>';
           row.onclick = function () { startReciteWith(recitePoolOf([c.id])); };
           ul.appendChild(row);
